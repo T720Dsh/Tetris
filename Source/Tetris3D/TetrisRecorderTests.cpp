@@ -2,6 +2,8 @@
 #include "Misc/AutomationTest.h"
 #include "TetrisReplayRecorder.h"
 #include "TetrisGameMode.h"
+#include "TetrisReplayStorage.h"
+#include "Misc/Paths.h"
 #include "Engine/World.h"
 #include <limits>
 
@@ -174,6 +176,53 @@ bool FTetrisRecorderProduction::RunTest(const FString&)
     GM->ExecuteSimulationCommand({EAction::Advance, 0.f});
     FTetrisCore::Tick(Expected, 0.f);
     TetrisRecorderTests::Equal(*this, GM->Board, Expected);
+    World->DestroyWorld(false);
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisRecorderDiskRoundTrip,
+    "Tetris3D.Tests.Replay.SevenModeProductionDiskRoundTrip",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisRecorderDiskRoundTrip::RunTest(const FString&)
+{
+    using namespace TetrisReplay;
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Round-trip world"), World)) return false;
+    ATetrisGameMode* GM = World->SpawnActor<ATetrisGameMode>();
+    if (!TestNotNull(TEXT("Round-trip GameMode"), GM))
+    {
+        World->DestroyWorld(false);
+        return false;
+    }
+    TSet<FString> SavedPaths;
+    for (int32 Mode = 0; Mode < static_cast<int32>(ETetrisMode::Count); ++Mode)
+    {
+        GM->StartGame(static_cast<ETetrisMode>(Mode));
+        const FCommand Commands[] = {
+            {EAction::Advance, .016f}, {EAction::Left, 0.f},
+            {EAction::CW, 0.f}, {EAction::SoftDrop, 0.f},
+            {EAction::Hold, 0.f}, {EAction::Hold, 0.f},
+            {EAction::Advance, .025f}, {EAction::Right, 0.f},
+            {EAction::CCW, 0.f}, {EAction::HardDrop, 0.f},
+            {EAction::Advance, .05f}, {EAction::HalfTurn, 0.f},
+            {EAction::HardDrop, 0.f}
+        };
+        for (const auto& Command : Commands) GM->ExecuteSimulationCommand(Command);
+        FRecording Recorded;
+        if (!TestTrue(TEXT("Production recording exports"), GM->ReplayRecorder.CopyRecording(Recorded))) continue;
+        FString Path;
+        if (!TestTrue(TEXT("Production recording publishes"), TetrisReplayStorage::SaveNew(Recorded, Path))) continue;
+        TestFalse(TEXT("Each mode publishes a distinct file"), SavedPaths.Contains(Path));
+        SavedPaths.Add(Path);
+        FRecording Loaded;
+        if (!TestTrue(TEXT("Published recording reloads"), TetrisReplayStorage::Load(FPaths::GetCleanFilename(Path), Loaded))) continue;
+        TestEqual(TEXT("Loaded seed matches live seed"), Loaded.Seed, GM->Board.InitialSeed);
+        TestEqual(TEXT("Loaded command count"), Loaded.Commands.Num(), static_cast<int32>(UE_ARRAY_COUNT(Commands)));
+        FTetrisBoardState Played;
+        if (!TestTrue(TEXT("Reloaded recording plays"), Play(Loaded, Played))) continue;
+        TetrisRecorderTests::Equal(*this, Played, GM->Board);
+    }
+    TestEqual(TEXT("Seven immutable recordings published"), SavedPaths.Num(), 7);
+    AddInfo(TEXT("Seven synthetic mode recordings retained in Saved/Replays; no existing files replaced."));
     World->DestroyWorld(false);
     return true;
 }
