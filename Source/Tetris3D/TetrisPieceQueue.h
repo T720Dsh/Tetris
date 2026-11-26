@@ -22,7 +22,7 @@ namespace TetrisPieceQueue
             S.Bag.Reset();
             for (int32 Type = 1; Type <= 7; ++Type) S.Bag.Add(Type);
             for (int32 I = S.Bag.Num() - 1; I > 0; --I)
-                S.Bag.Swap(I, FMath::RandRange(0, I));
+                S.Bag.Swap(I, S.Random.RandRange(0, I));
             S.BagIdx = 0;
         }
         return SpawnPiece(S.Bag[S.BagIdx++]);

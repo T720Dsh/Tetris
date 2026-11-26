@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "TetrisTypes.h"
+#include "Math/RandomStream.h"
 #include "TetrisCore.generated.h"
 
 USTRUCT(BlueprintType)
@@ -33,6 +34,8 @@ struct FTetrisBoardState
     bool bHeldUsed = false;
     TArray<int32> Bag;
     int32 BagIdx = 0;
+    int32 InitialSeed = 0;
+    FRandomStream Random;
 
     int32 Lines = 0;
     int32 Score = 0;
@@ -71,6 +74,7 @@ class FTetrisCore
 public:
     static void Init(FTetrisBoardState& S);
     static void NewGame(FTetrisBoardState& S, ETetrisMode Mode);
+    static void NewGame(FTetrisBoardState& S, ETetrisMode Mode, int32 Seed);
     static bool TrySpawn(FTetrisBoardState& S, const FActivePiece& P);
     static bool TryMove(FTetrisBoardState& S, int32 Dx, int32 Dy);
     static bool TryRotate(FTetrisBoardState& S, int32 Dir);  // Dir: 1=cw, 2=180, -1=ccw

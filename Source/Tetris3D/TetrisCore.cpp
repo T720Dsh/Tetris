@@ -90,6 +90,7 @@ void FTetrisCore::Init(FTetrisBoardState& S)
     }
     S.Bag.Reset();
     S.BagIdx = 0;
+    S.InitialSeed = 0; S.Random.Initialize(0);
     S.Lines = 0; S.Score = 0; S.Level = 1; S.Combo = -1; S.B2B = 0;
     S.Pieces = 0; S.Elapsed = 0.f; S.MaxCombo = 0;
     S.bGameOver = false; S.bCleared = false; S.bHeldUsed = false;
@@ -105,7 +106,13 @@ void FTetrisCore::Init(FTetrisBoardState& S)
 
 void FTetrisCore::NewGame(FTetrisBoardState& S, ETetrisMode Mode)
 {
+    NewGame(S, Mode, FMath::Rand()); // only default seed selection consumes global RNG
+}
+
+void FTetrisCore::NewGame(FTetrisBoardState& S, ETetrisMode Mode, int32 Seed)
+{
     Init(S);
+    S.InitialSeed = Seed; S.Random.Initialize(Seed);
     S.Mode = Mode;
     if (Mode == ETetrisMode::Cheese40) { SetupCheese(S); }
     S.Cur = TetrisPieceQueue::Draw(S);
@@ -472,10 +479,10 @@ void FTetrisCore::SetupCheese(FTetrisBoardState& S)
     // cheese race: pre-fill 9 rows with holes at random columns
     for (int32 r = TetrisConst::BoardH - 9; r < TetrisConst::BoardH; ++r)
     {
-        int32 Hole = FMath::RandRange(0, TetrisConst::BoardW - 1);
+        int32 Hole = S.Random.RandRange(0, TetrisConst::BoardW - 1);
         for (int32 c = 0; c < TetrisConst::BoardW; ++c)
         {
-            if (c != Hole) S.Grid[c][r] = FMath::RandRange(1, 7);
+            if (c != Hole) S.Grid[c][r] = S.Random.RandRange(1, 7);
         }
     }
 }
