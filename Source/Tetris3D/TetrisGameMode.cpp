@@ -67,8 +67,8 @@ void ATetrisGameMode::LoadSettings()
     else if (K == TEXT("matstyle")) MatStyle = FCString::Atoi(*V);
             else if (K == TEXT("ghost")) bShowGhost = (V == TEXT("1"));
             else if (K == TEXT("sound")) bSoundOn = (V == TEXT("1"));
-            else if (K == TEXT("das")) DasTime = FCString::Atoi(*V);
-            else if (K == TEXT("arr")) ArrTime = FCString::Atoi(*V);
+            else if (K == TEXT("das")) DasTime = FMath::Clamp(FCString::Atoi(*V), 0, 1000);
+            else if (K == TEXT("arr")) ArrTime = FMath::Clamp(FCString::Atoi(*V), 0, 1000);
             else if (K == TEXT("custombg")) CustomBackgroundPath = V;
             else if (K.StartsWith(TEXT("kb_")))
             {
@@ -108,6 +108,8 @@ void ATetrisGameMode::LoadSettings()
 
 void ATetrisGameMode::SaveSettings()
 {
+    DasTime = FMath::Clamp(DasTime, 0, 1000);
+    ArrTime = FMath::Clamp(ArrTime, 0, 1000);
     FString Cfg;
     Cfg += FString::Printf(TEXT("skin=%d\n"), (int32)Skin);
     Cfg += FString::Printf(TEXT("theme=%d\n"), (int32)Theme);
