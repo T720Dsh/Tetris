@@ -665,7 +665,8 @@ void ATetrisBoardActor::OnSaveReplayPressed()
 {
     const bool bSaved = SaveReplaySnapshot();
     FString Status = bSaved ? TEXT("Replay snapshot saved") : TEXT("Replay snapshot unavailable or save failed");
-    if (GM) GM->ConsumeReplayStatus(Status);
+    // HUD consumes the status for Shipping-safe Canvas display; debug text is optional.
+    if (GM && !GM->LastReplayStatus.IsEmpty()) Status = GM->LastReplayStatus;
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 4.f,
         bSaved ? FColor::Green : FColor::Yellow, *Status);
 }

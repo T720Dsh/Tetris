@@ -50,5 +50,7 @@ protected:
     int32 SkinIdx = 0;
     int32 ThemeIdx = 0;
 
+    FString ReplayToast;
+    double ReplayToastUntil = 0.0;
     float AutoYaw = 0.f;
 };

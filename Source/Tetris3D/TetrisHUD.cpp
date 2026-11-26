@@ -16,6 +16,7 @@
 #include "IImageWrapper.h"
 #include "ImageUtils.h"
 #include "TetrisBackgroundPicker.h"
+#include "HAL/PlatformTime.h"
 
 ATetrisHUD::ATetrisHUD()
 {
@@ -374,6 +375,20 @@ void ATetrisHUD::DrawHUD()
     else if (GM->State == ETetrisState::Menu) DrawMenu();
     else if (GM->State == ETetrisState::Result) DrawResult();
     else DrawHUDGame();
+    FString NewStatus;
+    if (GM->ConsumeReplayStatus(NewStatus))
+    {
+        ReplayToast = MoveTemp(NewStatus);
+        ReplayToastUntil = FPlatformTime::Seconds() + 4.0;
+    }
+    if (Canvas && !ReplayToast.IsEmpty() && FPlatformTime::Seconds() < ReplayToastUntil)
+    {
+        FCanvasTileItem Backdrop(FVector2D(0.f, Canvas->SizeY * 0.91f),
+            FVector2D(Canvas->SizeX, Canvas->SizeY * 0.07f), FLinearColor(0.f, 0.f, 0.f, 0.85f));
+        Backdrop.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Backdrop);
+        DrawText(ReplayToast, Canvas->SizeX * 0.02f, Canvas->SizeY * 0.925f, 0.8f, FLinearColor::White);
+    }
 }
 
 void ATetrisHUD::HandleMouseClick()
