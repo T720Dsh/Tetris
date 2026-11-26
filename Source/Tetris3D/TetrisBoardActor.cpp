@@ -770,7 +770,27 @@ void ATetrisBoardActor::ApplyMatStyle()
     if (!GM || BlockMaterials.Num() == 0) return;
     int32 Idx = FMath::Clamp(GM->MatStyle, 0, BlockMaterials.Num() - 1);
     UMaterialInterface* VC = BlockMaterials[Idx];
-    BoardMesh->SetMaterial(0, VC);
+    UMaterialInterface* BoardMaterial = VC;
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("CeramicPreview")))
+    {
+        // Local reproducible candidates are optional, not a hard/cooked production reference.
+        if (FParse::Param(FCommandLine::Get(), TEXT("BevelPreview")))
+        {
+            if (!CeramicPreviewMaterial)
+                CeramicPreviewMaterial = LoadObject<UMaterialInterface>(nullptr,
+                    TEXT("/Game/ArtCandidates/CeramicV1/M_CeramicCandidate.M_CeramicCandidate"));
+            if (CeramicPreviewMaterial)
+            {
+                BoardMaterial = CeramicPreviewMaterial;
+                UE_LOG(LogTemp, Display, TEXT("CERAMIC PREVIEW: applied %s default=False"), *BoardMaterial->GetPathName());
+            }
+            else UE_LOG(LogTemp, Warning, TEXT("CERAMIC PREVIEW: unavailable; original board material retained"));
+        }
+        else UE_LOG(LogTemp, Warning, TEXT("CERAMIC PREVIEW: requires BevelPreview; original board material retained"));
+    }
+#endif
+    BoardMesh->SetMaterial(0, BoardMaterial);
     DecorMesh->SetMaterial(0, VC);
     GroundMesh->SetMaterial(0, VC);
     BlockMat = UMaterialInstanceDynamic::Create(VC, this);

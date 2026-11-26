@@ -53,6 +53,7 @@ public:
     UPROPERTY() TArray<UMaterialInterface*> BlockMaterials;
     int32 MatStyle = 0;
     int32 AppliedMatStyle = -1;
+    UPROPERTY() UMaterialInterface* CeramicPreviewMaterial = nullptr;
     int32 AppliedTheme = -1;
     void CycleMatStyle();
     void ApplyMatStyle();
