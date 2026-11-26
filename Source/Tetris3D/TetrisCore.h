@@ -17,6 +17,9 @@ struct FActivePiece
     UPROPERTY() bool IsI = false;
 };
 
+// Quarter-turn SRS three-corner classification; custom 180 has no fifth-kick upgrade.
+enum class ETetrisTSpinKind : uint8 { None, Mini, Full };
+
 USTRUCT()
 struct FTetrisBoardState
 {
@@ -44,7 +47,13 @@ struct FTetrisBoardState
     ETetrisMode Mode = ETetrisMode::Sprint20;
     int32 HoldCount = 0;
 
+    // Qualification belongs to the current piece, not the latest input attempt.
+    bool bLastSuccessfulRotation = false;
+    int32 LastRotationKick = -1; // zero-based SRS test index
+    bool bLastRotationWas180 = false;
+
     // events for feedback
+    ETetrisTSpinKind LastTSpinKind = ETetrisTSpinKind::None;
     int32 LastClear = 0;
     bool bLastTSpin = false;
     int32 LastCombo = -1;
@@ -73,6 +82,8 @@ public:
     static bool CanPlace(const FTetrisBoardState& S, const FActivePiece& P);
     static void FillCells(const FTetrisBoardState& S, FActivePiece P, TArray<TPair<int32,int32>>& Out, bool bActive);
     static int32 GetShapeVal(int32 Type, int32 Row, int32 Col);   // 4x4 matrix
+    static ETetrisTSpinKind ClassifyTSpin(const FTetrisBoardState& S, const FActivePiece& P);
+    static int32 ScoreForClear(FTetrisBoardState& S, int32 Lines, ETetrisTSpinKind Spin, int32& OutCombo, bool& OutB2B);
     static bool IsTSpin(const FTetrisBoardState& S, const FActivePiece& P);
     static int32 ScoreForClear(FTetrisBoardState& S, int32 Lines, bool bTSpin, int32& OutCombo, bool& OutB2B);
     static float GravitySpeed(int32 Level);

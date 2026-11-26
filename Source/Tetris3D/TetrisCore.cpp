@@ -15,6 +15,13 @@ namespace
         return !FTetrisCore::CanPlace(S, Below);
     }
 
+    void ResetRotation(FTetrisBoardState& S)
+    {
+        S.bLastSuccessfulRotation = false;
+        S.LastRotationKick = -1;
+        S.bLastRotationWas180 = false;
+    }
+
     void ResetPieceTiming(FTetrisBoardState& S)
     {
         S.LastFall = 0.f;
@@ -89,6 +96,8 @@ void FTetrisCore::Init(FTetrisBoardState& S)
     S.Cur.Type = 0; S.Next.Type = 0;
     S.LastClear = 0; S.bLastTSpin = false; S.LastCombo = -1; S.bLastB2B = false;
     S.LastPPS = 0;
+    S.LastTSpinKind = ETetrisTSpinKind::None;
+    ResetRotation(S);
     ResetPieceTiming(S);
     S.PendingTickTime = 0.0;
 }
@@ -136,6 +145,7 @@ bool FTetrisCore::CanPlace(const FTetrisBoardState& S, const FActivePiece& P)
 
 bool FTetrisCore::TrySpawn(FTetrisBoardState& S, const FActivePiece& P)
 {
+    ResetRotation(S);
     FActivePiece Q = P;
     Q.X = (Q.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER;
     Q.Y = TetrisConst::SPAWN_Y;
@@ -156,6 +166,7 @@ bool FTetrisCore::TryMove(FTetrisBoardState& S, int32 Dx, int32 Dy)
     Q.X += Dx; Q.Y += Dy;
     if (CanPlace(S, Q))
     {
+        if (Dx != 0 || Dy != 0) ResetRotation(S);
         const bool bReset = Dx != 0 && Dy == 0 && IsGrounded(S);
         S.Cur = Q;
         ResetGroundedAction(S, bReset);
@@ -220,6 +231,9 @@ bool FTetrisCore::TryRotate(FTetrisBoardState& S, int32 Dir)
         if (CanPlace(S, Q))
         {
             S.Cur = Q;
+            S.bLastSuccessfulRotation = true;
+            S.LastRotationKick = a;
+            S.bLastRotationWas180 = Dir == 2;
             ResetGroundedAction(S, bWasGrounded);
             return true;
         }
@@ -236,26 +250,39 @@ int32 FTetrisCore::HardDrop(FTetrisBoardState& S)
     return D;
 }
 
+ETetrisTSpinKind FTetrisCore::ClassifyTSpin(const FTetrisBoardState& S, const FActivePiece& P)
+{
+    if (P.Type != 3 || !S.bLastSuccessfulRotation) return ETetrisTSpinKind::None;
+    // Pivot (1,2), corners TL/TR/BR/BL. Walls/floor/ceiling count occupied.
+    const int32 CX[4] = {0, 2, 2, 0};
+    const int32 CY[4] = {1, 1, 3, 3};
+    bool Occupied[4];
+    int32 Corners = 0;
+    for (int32 I = 0; I < 4; ++I)
+    {
+        const int32 X = P.X + CX[I], Y = P.Y + CY[I];
+        Occupied[I] = X < 0 || X >= TetrisConst::BoardW || Y < 0 || Y >= TetrisConst::BoardH;
+        if (!Occupied[I]) Occupied[I] = S.Grid[X][Y] != 0;
+        if (Occupied[I]) ++Corners;
+    }
+    if (Corners < 3) return ETetrisTSpinKind::None;
+    const int32 Rot = ((P.Rot % 4) + 4) % 4;
+    // Front pairs: up TL/TR, right TR/BR, down BR/BL, left BL/TL.
+    const bool bFront = Occupied[Rot] && Occupied[(Rot + 1) % 4];
+    // 180 uses legacy custom kicks, not SRS; only front corners can make it full.
+    const bool bFifthSRS = !S.bLastRotationWas180 && S.LastRotationKick == 4;
+    return bFront || bFifthSRS ? ETetrisTSpinKind::Full : ETetrisTSpinKind::Mini;
+}
+
 bool FTetrisCore::IsTSpin(const FTetrisBoardState& S, const FActivePiece& P)
 {
-    if (P.Type != 3) return false;
-    int32 Corners = 0;
-    // T corners: (0,0),(0,2),(2,0),(2,2) of 4x4 bounding
-    const int32 CX[4] = {0, 0, 2, 2};
-    const int32 CY[4] = {0, 2, 0, 2};
-    for (int32 i = 0; i < 4; ++i)
-    {
-        int32 gx = P.X + CX[i];
-        int32 gy = P.Y + CY[i];
-        bool Occ = (gx < 0 || gx >= TetrisConst::BoardW || gy >= TetrisConst::BoardH);
-        if (!Occ && gy >= 0) Occ = (S.Grid[gx][gy] != 0);
-        if (Occ) ++Corners;
-    }
-    return Corners >= 3;
+    return ClassifyTSpin(S, P) != ETetrisTSpinKind::None;
 }
 
 void FTetrisCore::Lock(FTetrisBoardState& S)
 {
+    const ETetrisTSpinKind Spin = ClassifyTSpin(S, S.Cur);
+    ResetRotation(S);
     ResetPieceTiming(S);
     // Reject invalid states before any grid write.
     if (!CanPlace(S, S.Cur)) { S.bGameOver = true; return; }
@@ -281,7 +308,7 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
         if (Full) FullRows.Add(r);
     }
     int32 NClear = FullRows.Num();
-    bool bTSpin = (NClear > 0) && IsTSpin(S, S.Cur);
+    const bool bTSpin = Spin != ETetrisTSpinKind::None;
     if (NClear > 0)
     {
         // Compact survivors once. Reusing original row indices after each shift
@@ -299,11 +326,12 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
     }
     int32 Combo = -1;
     bool bB2B = false;
-    int32 Gain = ScoreForClear(S, NClear, bTSpin, Combo, bB2B);
+    int32 Gain = ScoreForClear(S, NClear, Spin, Combo, bB2B);
     S.Score += Gain;
     S.Lines += NClear;
     S.LastClear = NClear;
     S.bLastTSpin = bTSpin;
+    S.LastTSpinKind = Spin;
     S.LastCombo = Combo;
     S.bLastB2B = bB2B;
     if (Combo > 0 && Combo > S.MaxCombo) S.MaxCombo = Combo;
@@ -336,23 +364,35 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
 
 int32 FTetrisCore::ScoreForClear(FTetrisBoardState& S, int32 Lines, bool bTSpin, int32& OutCombo, bool& OutB2B)
 {
+    // Compatibility: the legacy boolean means a full T-spin.
+    return ScoreForClear(S, Lines, bTSpin ? ETetrisTSpinKind::Full : ETetrisTSpinKind::None, OutCombo, OutB2B);
+}
+
+int32 FTetrisCore::ScoreForClear(FTetrisBoardState& S, int32 Lines, ETetrisTSpinKind Spin, int32& OutCombo, bool& OutB2B)
+{
     OutB2B = false;
     if (Lines <= 0)
     {
-        OutCombo = -1;
-        S.Combo = -1;
-        return 0; // No clear points; retain the existing back-to-back chain.
+        OutCombo = S.Combo = -1;
+        // Explicit policy: full zero-line 400, mini 100 (times level).
+        // No combo bonus or B2B bonus, and no advance/break of the B2B chain.
+        if (Lines < 0) return 0;
+        return (Spin == ETetrisTSpinKind::Full ? 400 : Spin == ETetrisTSpinKind::Mini ? 100 : 0) * S.Level;
     }
-    int32 Base = 0;
-    if (bTSpin) Base = (Lines == 1) ? 800 : (Lines == 2) ? 1200 : (Lines == 3) ? 1600 : 2000;
-    else Base = (Lines == 1) ? 100 : (Lines == 2) ? 300 : (Lines == 3) ? 500 : 800;
-    if (Lines >= 4) { OutB2B = (S.B2B >= 1); S.B2B++; }
-    else if (Lines > 0) S.B2B = 0;
-    OutCombo = (Lines > 0) ? S.Combo + 1 : -1;
-    if (Lines > 0) S.Combo = OutCombo; else S.Combo = -1;
+    int32 Base;
+    if (Spin == ETetrisTSpinKind::Full)
+        Base = Lines == 1 ? 800 : Lines == 2 ? 1200 : 1600;
+    else if (Spin == ETetrisTSpinKind::Mini)
+        Base = Lines == 1 ? 200 : 400;
+    else
+        Base = Lines == 1 ? 100 : Lines == 2 ? 300 : Lines == 3 ? 500 : 800;
+    const bool bDifficult = Lines >= 4 || Spin != ETetrisTSpinKind::None;
+    if (bDifficult) { OutB2B = S.B2B >= 1; ++S.B2B; }
+    else S.B2B = 0;
+    OutCombo = ++S.Combo;
     int32 Gain = Base * S.Level;
+    if (OutB2B) Gain += (Base / 2) * S.Level;
     if (OutCombo > 0) Gain += 50 * OutCombo * S.Level;
-    if (OutB2B && Lines >= 4) Gain += (int32)(Base * 0.5f) * S.Level;
     return Gain;
 }
 
@@ -360,6 +400,7 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
 {
     if (S.bHeldUsed || S.Cur.Type == 0) return false;
     S.bHeldUsed = true;
+    ResetRotation(S);
     ResetPieceTiming(S);
     S.HoldCount++;
     int32 T = S.Cur.Type;
