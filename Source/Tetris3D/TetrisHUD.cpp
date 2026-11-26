@@ -15,8 +15,10 @@
 #include "HAL/PlatformFileManager.h"
 #include "IImageWrapper.h"
 #include "ImageUtils.h"
+#if !UE_BUILD_SHIPPING
 #include "DesktopPlatformModule.h"
 #include "IDesktopPlatform.h"
+#endif
 
 ATetrisHUD::ATetrisHUD()
 {
@@ -385,6 +387,7 @@ void ATetrisHUD::HandleMouseClick()
                 else if (B.Tag == TEXT("keys")) { SettingCursor = 0; }
                 else if (B.Tag == TEXT("bg"))
                 {
+#if !UE_BUILD_SHIPPING
                     IDesktopPlatform* DP = FDesktopPlatformModule::Get();
                     if (DP)
                     {
@@ -398,6 +401,9 @@ void ATetrisHUD::HandleMouseClick()
                             if (GM->BoardActor) GM->BoardActor->ApplyCustomBackground(OutFiles[0]);
                         }
                     }
+#else
+                    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Yellow, TEXT("Custom background picker unavailable in Shipping; configure settings.ini"));
+#endif
                 }
                 else if (B.Tag == TEXT("back")) { bInSettings = false; GM->SaveSettings(); }
             }

@@ -22,8 +22,11 @@ public class Tetris3D : ModuleRules
         });
 
         PrivateDependencyModuleNames.AddRange(new string[] {
-            "ImageWrapper",
-            "DesktopPlatform"
+            "ImageWrapper"
         });
+        if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+        {
+            PrivateDependencyModuleNames.Add("DesktopPlatform");
+        }
     }
 }
