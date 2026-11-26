@@ -4,6 +4,7 @@
 #include "TetrisReplayStorage.h"
 #include "TetrisReplayCodec.h"
 #include "TetrisSettingsValidation.h"
+#include "TetrisRecordValidation.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
 #include "Kismet/GameplayStatics.h"
@@ -87,9 +88,9 @@ void ATetrisGameMode::LoadSettings()
     }
 
     // records
-    BestScores.SetNum((int32)ETetrisMode::Count);
-    BestLines.SetNum((int32)ETetrisMode::Count);
-    BestTimes.SetNum((int32)ETetrisMode::Count);
+    BestScores.Init(0, (int32)ETetrisMode::Count);
+    BestLines.Init(0, (int32)ETetrisMode::Count);
+    BestTimes.Init(0.f, (int32)ETetrisMode::Count);
     FString Rc;
     if (FFileHelper::LoadFileToString(Rc, *RecordsPath()))
     {
@@ -99,15 +100,14 @@ void ATetrisGameMode::LoadSettings()
         {
             FString K, V;
             if (!L.Split(TEXT("="), &K, &V)) continue;
-            int32 M = FCString::Atoi(*K);
+            const int32 M = TetrisSettingsValidation::Integer(K, -1, MIN_int32, MAX_int32);
             if (M < 0 || M >= (int32)ETetrisMode::Count) continue;
-            TArray<FString> Parts;
-            V.ParseIntoArray(Parts, TEXT(","), true);
-            if (Parts.Num() == 3)
+            TetrisRecordValidation::FRecord Record;
+            if (TetrisRecordValidation::Parse(V, Record))
             {
-                BestScores[M] = FCString::Atoi(*Parts[0]);
-                BestLines[M] = FCString::Atoi(*Parts[1]);
-                BestTimes[M] = FCString::Atof(*Parts[2]);
+                BestScores[M] = Record.Score;
+                BestLines[M] = Record.Lines;
+                BestTimes[M] = Record.Seconds;
             }
         }
     }
