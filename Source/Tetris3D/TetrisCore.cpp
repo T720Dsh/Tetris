@@ -245,6 +245,21 @@ int32 FTetrisCore::HardDrop(FTetrisBoardState& S)
     return D;
 }
 
+bool FTetrisCore::GhostPiece(const FTetrisBoardState& S, FActivePiece& Out)
+{
+    if (S.bGameOver || S.Cur.Y < -4 || S.Cur.Y >= TetrisConst::BoardH || !CanPlace(S, S.Cur)) return false;
+    FActivePiece Ghost = S.Cur;
+    for (int32 Step = 0; Step < TetrisConst::BoardH; ++Step)
+    {
+        FActivePiece Next = Ghost;
+        ++Next.Y;
+        if (!CanPlace(S, Next)) break;
+        Ghost = Next;
+    }
+    Out = Ghost;
+    return true;
+}
+
 ETetrisTSpinKind FTetrisCore::ClassifyTSpin(const FTetrisBoardState& S, const FActivePiece& P)
 {
     if (P.Type != 3 || !S.bLastSuccessfulRotation) return ETetrisTSpinKind::None;

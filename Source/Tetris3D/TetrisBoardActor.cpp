@@ -432,7 +432,7 @@ void ATetrisBoardActor::RebuildMesh()
         for (int32 c = 0; c < TetrisConst::BoardW; ++c)
         {
             int32 T = S.Grid[c][r];
-            if (T <= 0) continue;
+            if (T <= 0 || T > 7) continue;
             float X = (c - 4.5f);
             float Z = (9.5f - r);
             FVector P(X, 0.f, Z);
@@ -444,7 +444,7 @@ void ATetrisBoardActor::RebuildMesh()
     }
 
     // active piece + ghost
-    if (S.Cur.Type > 0 && !S.bGameOver)
+    if (S.Cur.Type > 0 && S.Cur.Type <= 7 && !S.bGameOver)
     {
         TArray<TPair<int32,int32>> Cells;
         FTetrisCore::FillCells(S, S.Cur, Cells, false);
@@ -458,11 +458,9 @@ void ATetrisBoardActor::RebuildMesh()
             AddBlock(FVector(X, 0.f, Z), SZ, Col);
         }
         // ghost
-        if (GM->bShowGhost)
+        FActivePiece G;
+        if (GM->bShowGhost && FTetrisCore::GhostPiece(S, G))
         {
-            FActivePiece G = S.Cur;
-            while (FTetrisCore::CanPlace(S, G)) { G.Y++; }
-            G.Y--;
             TArray<TPair<int32,int32>> GCells;
             FTetrisCore::FillCells(S, G, GCells, false);
             for (const auto& Cell : GCells)

@@ -79,6 +79,8 @@ public:
     static bool TryMove(FTetrisBoardState& S, int32 Dx, int32 Dy);
     static bool TryRotate(FTetrisBoardState& S, int32 Dir);  // Dir: 1=cw, 2=180, -1=ccw
     static int32 HardDrop(FTetrisBoardState& S);
+    // Read-only, board-height bounded ghost query; Out changes only on success.
+    static bool GhostPiece(const FTetrisBoardState& S, FActivePiece& Out);
     static void Lock(FTetrisBoardState& S);
     static bool DoHold(FTetrisBoardState& S);
     static void Tick(FTetrisBoardState& S, float Delta);
