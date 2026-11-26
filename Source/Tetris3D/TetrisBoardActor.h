@@ -31,6 +31,8 @@ public:
     void FrontCamera();
 
     // render
+    // Manual immutable snapshot save, available during play/pause/result only.
+    bool SaveReplaySnapshot();
     void RequestRender();
     void RebuildMesh();
 
@@ -87,6 +89,7 @@ protected:
     void Rotate180();
     void HardDrop();
     void HoldPiece();
+    void OnSaveReplayPressed();
     void PauseGame();
     void RestartGame();
     void ViewLeft();

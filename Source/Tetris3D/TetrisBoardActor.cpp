@@ -639,11 +639,33 @@ void ATetrisBoardActor::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
     BindRelease(TEXT("move_right"), &ATetrisBoardActor::ReleaseRight);
     BindRelease(TEXT("soft_drop"), &ATetrisBoardActor::ReleaseDown);
 
+    // Do not steal F6 if the player already uses it for a gameplay action.
+    bool bReplayKeyConflict = false;
+    for (const auto& Entry : K) bReplayKeyConflict |= Entry.Value == EKeys::F6;
+    if (!bReplayKeyConflict)
+        PlayerInputComponent->BindKey(EKeys::F6, IE_Pressed, this, &ATetrisBoardActor::OnSaveReplayPressed);
+
     // mouse orbit: pressed via direct key, handled in Tick via mouse delta
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ATetrisBoardActor::OnMouseDrag);
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ATetrisBoardActor::OnMouseRelease);
     PlayerInputComponent->BindKey(EKeys::M, IE_Pressed, this, &ATetrisBoardActor::CycleMatStyle);
     PlayerInputComponent->BindKey(EKeys::B, IE_Pressed, this, &ATetrisBoardActor::CycleTheme);
+}
+
+bool ATetrisBoardActor::SaveReplaySnapshot()
+{
+    if (!GM) GM = Cast<ATetrisGameMode>(UGameplayStatics::GetGameMode(this));
+    if (!GM || GM->State == ETetrisState::Menu) return false;
+    FString Path;
+    return GM->SaveCurrentReplay(Path);
+}
+
+void ATetrisBoardActor::OnSaveReplayPressed()
+{
+    const bool bSaved = SaveReplaySnapshot();
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 4.f,
+        bSaved ? FColor::Green : FColor::Yellow,
+        bSaved ? TEXT("Replay snapshot saved in Saved/Replays") : TEXT("Replay snapshot unavailable or save failed"));
 }
 
 void ATetrisBoardActor::ClearHeldInput()
