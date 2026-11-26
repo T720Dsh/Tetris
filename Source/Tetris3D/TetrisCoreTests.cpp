@@ -262,4 +262,24 @@ bool FTetrisRotationInputContract::RunTest(const FString& Parameters)
     }
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisGravityClock, "Tetris3D.Tests.Timing.SingleGravityClock",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisGravityClock::RunTest(const FString& Parameters)
+{
+    FTetrisBoardState S;
+    FTetrisCore::Init(S);
+    S.Cur.Type = 2; S.Cur.X = 3; S.Cur.Y = 1; S.Level = 20;
+    const float Interval = 1.f / FTetrisCore::GravitySpeed(S.Level);
+    FTetrisCore::Tick(S, Interval * .6f);
+    TestEqual(TEXT("Partial interval does not move"), S.Cur.Y, 1);
+    FTetrisCore::Tick(S, Interval * .6f);
+    TestEqual(TEXT("One interval moves exactly one row"), S.Cur.Y, 2);
+    TestTrue(TEXT("Elapsed counted once"), FMath::IsNearlyEqual(S.Elapsed, Interval * 1.2f));
+    TestTrue(TEXT("Fall remainder retained"), FMath::IsNearlyEqual(S.LastFall, Interval * .2f));
+    const float Before = S.Elapsed;
+    S.bGameOver = true;
+    FTetrisCore::Tick(S, 1.f);
+    TestEqual(TEXT("Game over freezes clock"), S.Elapsed, Before);
+    return true;
+}
 #endif

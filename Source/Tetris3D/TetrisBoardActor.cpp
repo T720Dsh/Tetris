@@ -1,4 +1,4 @@
-﻿// TETRIS 3D RUSH - board actor implementation
+// TETRIS 3D RUSH - board actor implementation
 #include "TetrisBoardActor.h"
 #include "TetrisGameMode.h"
 #include "TetrisCore.h"
@@ -536,18 +536,8 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
                 }
             }
         }
-        // gravity
-        float Interval = 1.0f / FTetrisCore::GravitySpeed(GM->Board.Level);
-        GM->Board.LastFall += DeltaSeconds;
-        if (GM->Board.LastFall >= Interval)
-        {
-            GM->Board.LastFall = FMath::Fmod(GM->Board.LastFall, Interval);
-            if (!FTetrisCore::TryMove(GM->Board, 0, 1))
-            {
-                // piece settled: auto-lock after short grace
-                GM->Board.LastFall = 0.f;
-            }
-        }
+        // Gravity and simulation time are owned by GameMode -> FTetrisCore::Tick.
+        // This actor handles player input and presentation only; never advance LastFall here.
     }
 
     if (GM && AppliedMatStyle != GM->MatStyle) ApplyMatStyle();

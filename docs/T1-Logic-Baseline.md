@@ -60,4 +60,8 @@ SevenModeBoundaries覆盖七模式门槛前一行/正好达标、只有Blitz在1
 - 核心与Actor碰地分支均没有真正锁定延迟，当前明确Lock入口主要为硬降。
 - 键位重绑保存后未刷新已有InputComponent；设置界面没有DAS/ARR项。
 
-下一阶段先统一计时与锁定语义，再扩展SRS正确旋转中心、T-spin/mini；不把11项测试当作完整T1或上市验收。
+## 第七阶段：统一重力时钟
+
+只由GameMode调用FTetrisCore::Tick推进Elapsed/LastFall；移除BoardActor重复推进重力的代码，Actor保留输入和渲染。源码grep确认LastFall累加仅剩Core一处。新增SingleGravityClock测试覆盖部分间隔、不足/完整间隔、余数保留和GameOver冻结。日志Saved/Logs/T1_clock_build.log、T1_clock_tests.log：编译通过，12/12测试成功，exit=0。
+
+本阶段没有实现锁定延迟：Core碰地仍不自动Lock，硬降仍直接Lock。下一阶段需先设计并测试grounded/lock timer/reset limit，再接入Actor输入；不要把统一时钟等同为完整手感。
