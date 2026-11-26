@@ -1,10 +1,11 @@
-﻿// TETRIS 3D RUSH - game mode: state machine, settings, board state holder
+// TETRIS 3D RUSH - game mode: state machine, settings, board state holder
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "TetrisTypes.h"
 #include "TetrisCore.h"
+#include "TetrisReplayRecorder.h"
 #include "TetrisGameMode.generated.h"
 
 class ATetrisBoardActor;
@@ -30,6 +31,10 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 
     FTetrisBoardState Board;
+    TetrisReplay::FRecorder ReplayRecorder;
+
+    // Returns action success for existing presentation feedback (not recording validity).
+    bool ExecuteSimulationCommand(const TetrisReplay::FCommand& Command, int32* HardDropDistance = nullptr);
 
     // state
     ETetrisState State = ETetrisState::Menu;

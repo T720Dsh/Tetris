@@ -180,7 +180,7 @@ void ATetrisGameMode::Tick(float DeltaSeconds)
     if (State == ETetrisState::Playing)
     {
         const int32 PiecesBeforeTick = Board.Pieces;
-        FTetrisCore::Tick(Board, DeltaSeconds);
+        ExecuteSimulationCommand({TetrisReplay::EAction::Advance, DeltaSeconds});
         if (Board.Pieces != PiecesBeforeTick)
         {
             PlaySfx(TEXT("lock"));
@@ -200,10 +200,51 @@ void ATetrisGameMode::Tick(float DeltaSeconds)
     }
 }
 
+bool ATetrisGameMode::ExecuteSimulationCommand(const TetrisReplay::FCommand& Command, int32* HardDropDistance)
+{
+    using namespace TetrisReplay;
+    if (HardDropDistance) *HardDropDistance = 0;
+    if (State != ETetrisState::Playing) return false;
+
+    const FActivePiece Before = Board.Cur;
+    const int32 HoldsBefore = Board.HoldCount;
+    const bool bWasGameOver = Board.bGameOver;
+    int32 Distance = 0;
+    if (Command.Action == EAction::HardDrop && !bWasGameOver && FTetrisCore::CanPlace(Board, Before))
+    {
+        // Presentation-only distance query: never execute HardDrop/score twice.
+        FActivePiece Ghost = Before;
+        while (Distance < TetrisConst::BoardH)
+        {
+            ++Ghost.Y;
+            if (!FTetrisCore::CanPlace(Board, Ghost)) break;
+            ++Distance;
+        }
+    }
+
+    // Every dispatched attempt is recorded, including blocked moves/hold/rotation.
+    // Invalid/oversized delta invalidates recording, but still reaches Core once,
+    // unchanged: splitting it would change Core's per-call event-budget semantics.
+    ReplayRecorder.Record(Command);
+    const bool bApplied = Apply(Board, Command);
+    if (HardDropDistance) *HardDropDistance = Distance;
+    if (!bApplied || bWasGameOver) return false;
+    switch (Command.Action)
+    {
+    case EAction::Left: case EAction::Right: return Board.Cur.X != Before.X;
+    case EAction::SoftDrop: return Board.Cur.Y != Before.Y;
+    case EAction::CW: case EAction::CCW: case EAction::HalfTurn:
+        return Before.Type == 2 || Board.Cur.Rot != Before.Rot;
+    case EAction::Hold: return Board.HoldCount != HoldsBefore;
+    default: return true;
+    }
+}
+
 void ATetrisGameMode::StartGame(ETetrisMode M)
 {
     Mode = M;
     FTetrisCore::NewGame(Board, M);
+    ReplayRecorder.Begin(M, Board.InitialSeed);
     State = ETetrisState::Playing;
     if (BoardActor) BoardActor->RequestRender();
 }

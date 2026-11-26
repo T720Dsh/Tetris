@@ -1,6 +1,7 @@
 // TETRIS 3D RUSH - board actor implementation
 #include "TetrisBoardActor.h"
 #include "TetrisGameMode.h"
+#include "TetrisReplay.h"
 #include "TetrisCore.h"
 #include "TetrisBlockGeometry.h"
 #include "Misc/CommandLine.h"
@@ -550,7 +551,7 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
     if (GM->State == ETetrisState::Playing)
     {
         HorizontalRepeat.Advance((double)DeltaSeconds * 1000.0, (double)GM->DasTime, (double)GM->ArrTime, TetrisConst::BoardW, [this](int32 Dir) {
-            if (FTetrisCore::TryMove(GM->Board, Dir, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
+            if (GM->ExecuteSimulationCommand({Dir < 0 ? TetrisReplay::EAction::Left : TetrisReplay::EAction::Right, 0.f})) { RequestRender(); GM->PlaySfx(TEXT("move")); }
         });
         if (bDownHeld)
         {
@@ -558,9 +559,8 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
             if (DownTimer >= 0.05f)
             {
                 DownTimer = 0.f;
-                if (FTetrisCore::TryMove(GM->Board, 0, 1))
+                if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::SoftDrop, 0.f}))
                 {
-                    GM->Board.Score += 1;
                     GM->PlaySfx(TEXT("soft"));
                     RequestRender();
                 }
@@ -655,47 +655,47 @@ void ATetrisBoardActor::MoveLeft()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
     if (!HorizontalRepeat.Press(-1)) return;
-    if (FTetrisCore::TryMove(GM->Board, -1, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::Left, 0.f})) { RequestRender(); GM->PlaySfx(TEXT("move")); }
 }
 
 void ATetrisBoardActor::MoveRight()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
     if (!HorizontalRepeat.Press(1)) return;
-    if (FTetrisCore::TryMove(GM->Board, 1, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::Right, 0.f})) { RequestRender(); GM->PlaySfx(TEXT("move")); }
 }
 
 void ATetrisBoardActor::SoftDown()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
     bDownHeld = true;
-    if (FTetrisCore::TryMove(GM->Board, 0, 1)) { GM->Board.Score += 1; GM->PlaySfx(TEXT("soft")); RequestRender(); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::SoftDrop, 0.f})) { GM->PlaySfx(TEXT("soft")); RequestRender(); }
 }
 
 void ATetrisBoardActor::RotateCW()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    if (FTetrisCore::TryRotate(GM->Board, 1)) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::CW, 0.f})) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
 }
 
 void ATetrisBoardActor::RotateCCW()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    if (FTetrisCore::TryRotate(GM->Board, -1)) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::CCW, 0.f})) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
 }
 
 void ATetrisBoardActor::Rotate180()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    if (FTetrisCore::TryRotate(GM->Board, 2)) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::HalfTurn, 0.f})) { GM->PlaySfx(TEXT("rotate")); RequestRender(); }
 }
 
 void ATetrisBoardActor::HardDrop()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    int32 D = FTetrisCore::HardDrop(GM->Board);
-    if (D > 0) { GM->Board.Score += D * 2; GM->PlaySfx(TEXT("drop")); }
-    FTetrisCore::Lock(GM->Board);
+    int32 D = 0;
+    GM->ExecuteSimulationCommand({TetrisReplay::EAction::HardDrop, 0.f}, &D);
+    if (D > 0) GM->PlaySfx(TEXT("drop"));
     GM->PlaySfx(TEXT("lock"));
     if (GM->Board.LastClear > 0) GM->PlaySfx(TEXT("clear"));
     RequestRender();
@@ -705,7 +705,7 @@ void ATetrisBoardActor::HardDrop()
 void ATetrisBoardActor::HoldPiece()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    if (FTetrisCore::DoHold(GM->Board)) { GM->PlaySfx(TEXT("hold")); RequestRender(); }
+    if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::Hold, 0.f})) { GM->PlaySfx(TEXT("hold")); RequestRender(); }
 }
 
 void ATetrisBoardActor::PauseGame()

@@ -43,4 +43,31 @@ bool FTetrisReplayWire::RunTest(const FString&)
  TestFalse(TEXT("Unknown action with correct CRC rejected"),TetrisReplayCodec::Decode(Invalid,Decoded));
  return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisReplayLimits,"Tetris3D.Tests.Replay.WireLimitsAndSemantics",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FTetrisReplayLimits::RunTest(const FString&)
+{
+ using namespace TetrisReplay;
+ FRecording R; TArray<uint8> Bytes;
+ R.Commands.Init({EAction::Left,0.f},100000);
+ if(!TestTrue(TEXT("Maximum command count accepted"),TetrisReplayCodec::Encode(R,Bytes))) return false;
+ TestEqual(TEXT("Maximum byte size exact"),Bytes.Num(),TetrisReplayCodec::MaxBytes);
+ FRecording Decoded;
+ TestTrue(TEXT("Maximum bounded recording decodes"),TetrisReplayCodec::Decode(Bytes,Decoded));
+ TestEqual(TEXT("Maximum commands retained"),Decoded.Commands.Num(),100000);
+ const auto Before=Bytes;
+ R.Commands.Add({EAction::Left,0.f});
+ TestFalse(TEXT("Overlong recording rejected"),TetrisReplayCodec::Encode(R,Bytes));
+ TestTrue(TEXT("Rejected encoding preserves output bytes"),Bytes==Before);
+ R.Commands.Init({EAction::Advance,1.f},3600);
+ TestTrue(TEXT("Exactly one hour accepted"),Validate(R));
+ R.Commands.Add({EAction::Advance,.01f});
+ TestFalse(TEXT("Over one hour rejected"),Validate(R));
+ // Corrupted headers with a recomputed CRC still must fail structure checks.
+ auto Invalid=Before;
+ Invalid[16]=255; Invalid[17]=255; Invalid[18]=255; Invalid[19]=255;
+ uint32 Crc=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
+ Invalid.SetNum(Invalid.Num()-4); TetrisReplayCodec::Put32(Invalid,Crc);
+ TestFalse(TEXT("CRC does not legitimize overflowing count"),TetrisReplayCodec::Decode(Invalid,Decoded));
+ return true;
+}
 #endif
