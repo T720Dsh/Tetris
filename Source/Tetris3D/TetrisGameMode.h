@@ -94,6 +94,7 @@ public:
 protected:
     FString LastReplaySnapshotPath;
     int32 LastReplaySnapshotCommands = INDEX_NONE;
+    void UpdateResultRecords();
     float ResultTimer = 0.f;
     float ProbeTimer = 0.f;
     bool bResultPending = false;

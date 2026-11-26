@@ -1,0 +1,5 @@
+# Result record eligibility fix
+
+Static audit found top-out set a fastest time even when no line objective was completed, allowing a fast failure to beat a successful race. Successful branches also did not consistently retain BestLines. Added shared TetrisResultRecords policy and production UpdateResultRecords call from every result branch. Valid scores/lines can improve personal records, but fastest-clear time requires an actual line goal, bCleared, no GameOver and positive elapsed time; Blitz/Endless remain score modes. Existing incorrect saved times are not deleted/migrated by this patch.
+
+Tests exercise all seven mode values, top-out never improving fastest time, genuine success improving time, slower run preserving best, missing line goal rejecting a forged clear flag and NaN preserving output. T2_result_policy_build.log succeeded; T2_result_policy_tests.log has44 project tests Success, exit0. Tests are pure policy fixtures, not full production world result/save tests or player completion. No user records rewritten.

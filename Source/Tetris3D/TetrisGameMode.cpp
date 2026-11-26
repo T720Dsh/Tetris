@@ -5,6 +5,7 @@
 #include "TetrisReplayCodec.h"
 #include "TetrisSettingsValidation.h"
 #include "TetrisRecordValidation.h"
+#include "TetrisResultRecords.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
 #include "Kismet/GameplayStatics.h"
@@ -336,17 +337,21 @@ void ATetrisGameMode::StartGame(ETetrisMode M)
     if (BoardActor) BoardActor->RequestRender();
 }
 
+void ATetrisGameMode::UpdateResultRecords()
+{
+    const int32 Index = static_cast<int32>(Mode);
+    if (!BestScores.IsValidIndex(Index) || !BestLines.IsValidIndex(Index) || !BestTimes.IsValidIndex(Index)) return;
+    TetrisResultRecords::Update(Mode, Board.Score, Board.Lines, Board.Elapsed,
+        Board.bCleared, Board.bGameOver, BestScores[Index], BestLines[Index], BestTimes[Index]);
+}
+
 void ATetrisGameMode::UpdateState()
 {
     if (State != ETetrisState::Playing) return;
     if (Board.bGameOver)
     {
         // record
-        int32 M = (int32)Mode;
-        if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
-        if (Board.Lines > BestLines[M]) BestLines[M] = Board.Lines;
-        float T = Board.Elapsed;
-        if (BestTimes[M] <= 0.f || T < BestTimes[M]) BestTimes[M] = T;
+        UpdateResultRecords();
         SaveRecords();
         State = ETetrisState::Result;
         PlaySfx(TEXT("end"));
@@ -360,10 +365,7 @@ void ATetrisGameMode::UpdateState()
         if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
-            int32 M = (int32)Mode;
-            if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
-            float T = Board.Elapsed;
-            if (BestTimes[M] <= 0.f || T < BestTimes[M]) BestTimes[M] = T;
+            UpdateResultRecords();
             SaveRecords();
             State = ETetrisState::Result;
             PlaySfx(TEXT("clear"));
@@ -373,8 +375,7 @@ void ATetrisGameMode::UpdateState()
         if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
-            int32 M = (int32)Mode;
-            if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
+            UpdateResultRecords();
             SaveRecords();
             State = ETetrisState::Result;
             PlaySfx(TEXT("clear"));
@@ -383,8 +384,7 @@ void ATetrisGameMode::UpdateState()
     case ETetrisMode::Blitz120:
         if (TetrisModeRules::TimeLimitReached(Mode, Board.Elapsed))
         {
-            int32 M = (int32)Mode;
-            if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
+            UpdateResultRecords();
             SaveRecords();
             State = ETetrisState::Result;
             PlaySfx(TEXT("end"));
@@ -394,10 +394,7 @@ void ATetrisGameMode::UpdateState()
         if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
-            int32 M = (int32)Mode;
-            if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
-            float T = Board.Elapsed;
-            if (BestTimes[M] <= 0.f || T < BestTimes[M]) BestTimes[M] = T;
+            UpdateResultRecords();
             SaveRecords();
             State = ETetrisState::Result;
             PlaySfx(TEXT("clear"));
