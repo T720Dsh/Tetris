@@ -1,6 +1,7 @@
 // TETRIS 3D RUSH - game mode implementation
 #include "TetrisGameMode.h"
 #include "TetrisModeRules.h"
+#include "TetrisReplayStorage.h"
 #include "TetrisSettingsValidation.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
@@ -240,11 +241,30 @@ bool ATetrisGameMode::ExecuteSimulationCommand(const TetrisReplay::FCommand& Com
     }
 }
 
+bool ATetrisGameMode::SaveCurrentReplay(FString& OutPath)
+{
+    TetrisReplay::FRecording Recording;
+    if (!ReplayRecorder.CopyRecording(Recording) || Recording.Commands.IsEmpty()) return false;
+    if (Recording.Commands.Num() == LastReplaySnapshotCommands && !LastReplaySnapshotPath.IsEmpty())
+    {
+        OutPath = LastReplaySnapshotPath;
+        return true;
+    }
+    FString Published;
+    if (!TetrisReplayStorage::SaveNew(Recording, Published)) return false;
+    LastReplaySnapshotCommands = Recording.Commands.Num();
+    LastReplaySnapshotPath = Published;
+    OutPath = Published;
+    return true;
+}
+
 void ATetrisGameMode::StartGame(ETetrisMode M)
 {
     Mode = M;
     FTetrisCore::NewGame(Board, M);
     ReplayRecorder.Begin(M, Board.InitialSeed);
+    LastReplaySnapshotPath.Reset();
+    LastReplaySnapshotCommands = INDEX_NONE;
     State = ETetrisState::Playing;
     if (BoardActor) BoardActor->RequestRender();
 }

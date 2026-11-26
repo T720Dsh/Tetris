@@ -32,6 +32,8 @@ public:
 
     FTetrisBoardState Board;
     TetrisReplay::FRecorder ReplayRecorder;
+    // Explicit snapshot save; repeated requests for an unchanged snapshot reuse its path.
+    bool SaveCurrentReplay(FString& OutPath);
 
     // Returns action success for existing presentation feedback (not recording validity).
     bool ExecuteSimulationCommand(const TetrisReplay::FCommand& Command, int32* HardDropDistance = nullptr);
@@ -90,6 +92,8 @@ public:
     void UpdateState();
 
 protected:
+    FString LastReplaySnapshotPath;
+    int32 LastReplaySnapshotCommands = INDEX_NONE;
     float ResultTimer = 0.f;
     float ProbeTimer = 0.f;
     bool bResultPending = false;
