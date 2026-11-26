@@ -1,6 +1,7 @@
 // TETRIS 3D RUSH - game mode implementation
 #include "TetrisGameMode.h"
 #include "TetrisModeRules.h"
+#include "TetrisSettingsValidation.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
 #include "Kismet/GameplayStatics.h"
@@ -62,13 +63,14 @@ void ATetrisGameMode::LoadSettings()
         {
             FString K, V;
             if (!L.Split(TEXT("="), &K, &V)) continue;
-            if (K == TEXT("skin")) Skin = (ETetrisSkin)FCString::Atoi(*V);
-            else if (K == TEXT("theme")) Theme = (ETetrisTheme)FCString::Atoi(*V);
-    else if (K == TEXT("matstyle")) MatStyle = FCString::Atoi(*V);
+            K.TrimStartAndEndInline(); V.TrimStartAndEndInline();
+            if (K == TEXT("skin")) Skin = static_cast<ETetrisSkin>(TetrisSettingsValidation::EnumIndex(V, 0, static_cast<int32>(ETetrisSkin::Count)));
+            else if (K == TEXT("theme")) Theme = static_cast<ETetrisTheme>(TetrisSettingsValidation::EnumIndex(V, 0, static_cast<int32>(ETetrisTheme::Count)));
+            else if (K == TEXT("matstyle")) MatStyle = TetrisSettingsValidation::EnumIndex(V, 0, 3);
             else if (K == TEXT("ghost")) bShowGhost = (V == TEXT("1"));
             else if (K == TEXT("sound")) bSoundOn = (V == TEXT("1"));
-            else if (K == TEXT("das")) DasTime = FMath::Clamp(FCString::Atoi(*V), 0, 1000);
-            else if (K == TEXT("arr")) ArrTime = FMath::Clamp(FCString::Atoi(*V), 0, 1000);
+            else if (K == TEXT("das")) DasTime = TetrisSettingsValidation::Integer(V, 130, 0, 1000);
+            else if (K == TEXT("arr")) ArrTime = TetrisSettingsValidation::Integer(V, 30, 0, 1000);
             else if (K == TEXT("custombg")) CustomBackgroundPath = V;
             else if (K.StartsWith(TEXT("kb_")))
             {
