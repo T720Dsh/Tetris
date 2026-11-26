@@ -8,6 +8,7 @@ namespace TetrisBlockGeometry
     {
         TArray<FVector> Positions;
         TArray<FVector> Normals;
+        TArray<FVector> Tangents;
         TArray<FVector2D> UVs;
         TArray<int32> Indices;
     };
@@ -36,6 +37,7 @@ namespace TetrisBlockGeometry
                 const FVector Normal = Radius > 0.0 ? (Cube - Core).GetSafeNormal() : N;
                 Mesh.Positions.Add(Radius > 0.0 ? Core + Normal * Radius : Cube);
                 Mesh.Normals.Add(Normal);
+                Mesh.Tangents.Add((U - Normal * FVector::DotProduct(U, Normal)).GetSafeNormal());
                 Mesh.UVs.Add(FVector2D((Steps[X] + H) / Size, (Steps[Y] + H) / Size));
             }
             for (int32 Y = 0; Y < 3; ++Y)

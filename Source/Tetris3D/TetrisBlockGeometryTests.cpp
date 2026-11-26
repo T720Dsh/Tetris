@@ -11,6 +11,7 @@ bool FTetrisBevelMesh::RunTest(const FString&)
     TestEqual(TEXT("Six faces with 16 vertices each"), Mesh.Positions.Num(), 96);
     TestEqual(TEXT("Normals per vertex"), Mesh.Normals.Num(), 96);
     TestEqual(TEXT("UVs per vertex"), Mesh.UVs.Num(), 96);
+    TestEqual(TEXT("Tangents per vertex"), Mesh.Tangents.Num(), 96);
     TestEqual(TEXT("108 triangles"), Mesh.Indices.Num(), 324);
     for (int32 I = 0; I < Mesh.Positions.Num(); ++I)
     {
@@ -19,6 +20,8 @@ bool FTetrisBevelMesh::RunTest(const FString&)
         TestTrue(TEXT("Bounds preserve cell spacing"), P.GetAbsMax() <= .475001);
         TestTrue(TEXT("Unit normals"), FMath::IsNearlyEqual(N.Size(), 1.0, .00001));
         TestTrue(TEXT("Outward normals"), FVector::DotProduct(P,N) > 0.0);
+        TestTrue(TEXT("Unit tangent"), FMath::IsNearlyEqual(Mesh.Tangents[I].Size(), 1.0, .00001));
+        TestTrue(TEXT("Tangent orthogonal to normal"), FMath::Abs(FVector::DotProduct(N, Mesh.Tangents[I])) < .00001);
         TestTrue(TEXT("UV range"), Mesh.UVs[I].X >= 0 && Mesh.UVs[I].X <= 1 && Mesh.UVs[I].Y >= 0 && Mesh.UVs[I].Y <= 1);
     }
     for (int32 I = 0; I < Mesh.Indices.Num(); I += 3)

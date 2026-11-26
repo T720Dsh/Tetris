@@ -399,10 +399,12 @@ void ATetrisBoardActor::RebuildMesh()
     bBevelPreview = FParse::Param(FCommandLine::Get(), TEXT("BevelPreview"));
 #endif
     TArray<FVector> Normals;
+    TArray<FProcMeshTangent> Tangents;
     TArray<FVector2D> UVs;
     if (bBevelPreview)
     {
         Normals.Init(FVector(0,-1,0), V.Num());
+        Tangents.Init(FProcMeshTangent(FVector(1,0,0), false), V.Num());
         UVs.Init(FVector2D::ZeroVector, V.Num());
     }
     auto AddBlock = [&](const FVector& Position, float Size, const FLinearColor& Color)
@@ -416,6 +418,7 @@ void ATetrisBoardActor::RebuildMesh()
             V.Add(Position + Beveled.Positions[Index] * Size);
             C.Add(Color);
             Normals.Add(Beveled.Normals[Index]);
+            Tangents.Add(FProcMeshTangent(Beveled.Tangents[Index], false));
             UVs.Add(Beveled.UVs[Index]);
         }
         for (int32 Index : Beveled.Indices) I.Add(Base + Index);
@@ -474,7 +477,7 @@ void ATetrisBoardActor::RebuildMesh()
         }
     }
 
-    BoardMesh->CreateMeshSection(0, V, I, Normals, UVs, ToColor8(C), TArray<FProcMeshTangent>(), false);
+    BoardMesh->CreateMeshSection(0, V, I, Normals, UVs, ToColor8(C), Tangents, false);
     bRenderDirty = false;
 }
 
