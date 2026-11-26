@@ -8,4 +8,6 @@ namespace TetrisReplayStorage
     bool SaveNew(const TetrisReplay::FRecording& Recording, FString& OutPath);
     // Reads only a named recording from that directory; no arbitrary path input.
     bool Load(const FString& FileName, TetrisReplay::FRecording& Out);
+    // Returns sorted, bounded immutable filenames only; no file mutation.
+    int32 List(TArray<FString>& OutFileNames, int32 MaxEntries = 32);
 }

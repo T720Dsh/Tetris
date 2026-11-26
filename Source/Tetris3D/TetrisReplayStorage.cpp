@@ -33,6 +33,22 @@ namespace TetrisReplayStorage
         return true;
     }
 
+    int32 List(TArray<FString>& OutFileNames, int32 MaxEntries)
+    {
+        OutFileNames.Reset();
+        MaxEntries = FMath::Clamp(MaxEntries, 0, 128);
+        TArray<FString> Files;
+        IFileManager::Get().FindFiles(Files, *(Directory() / TEXT("*.tpr")), true, false);
+        Files.Sort();
+        for (const FString& Name : Files)
+        {
+            if (OutFileNames.Num() >= MaxEntries) break;
+            TetrisReplay::FRecording Probe;
+            if (Load(Name, Probe)) OutFileNames.Add(Name);
+        }
+        return OutFileNames.Num();
+    }
+
     bool Load(const FString& FileName, TetrisReplay::FRecording& Out)
     {
         // Only GUID.tpr names produced by SaveNew are accepted. No separators/dots traversal.
