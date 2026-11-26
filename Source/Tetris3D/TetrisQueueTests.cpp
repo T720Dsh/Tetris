@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "TetrisCore.h"
+#include "TetrisPieceQueue.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisQueuePreview, "Tetris3D.Tests.Queue.PreviewAndHold",
  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FTetrisQueuePreview::RunTest(const FString&)
@@ -25,6 +26,25 @@ bool FTetrisQueuePreview::RunTest(const FString&)
  FTetrisCore::DoHold(S);
  TestEqual(TEXT("Swap hold does not consume queue"),S.BagIdx,Index);
  TestEqual(TEXT("Swap hold preserves preview"),S.Next.Type,Preview);
+ return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisQueueLifecycle, "Tetris3D.Tests.Queue.SevenBagAndInitHold",
+ EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisQueueLifecycle::RunTest(const FString&)
+{
+ FTetrisBoardState S; FTetrisCore::Init(S);
+ for(int32 Bag=0; Bag<20; ++Bag)
+ {
+  TSet<int32> Seen;
+  for(int32 I=0; I<7; ++I) Seen.Add(TetrisPieceQueue::Draw(S).Type);
+  TestEqual(TEXT("Each consumed seven-bag has seven distinct pieces"),Seen.Num(),7);
+  for(int32 Type=1; Type<=7; ++Type) TestTrue(TEXT("Every type in consumed bag"),Seen.Contains(Type));
+ }
+ FTetrisCore::Init(S); S.Cur.Type=3;
+ TestTrue(TEXT("Init-only empty hold succeeds"),FTetrisCore::DoHold(S));
+ TestFalse(TEXT("Init-only hold never spawns type zero"),S.bGameOver);
+ TestTrue(TEXT("Current valid after hold"),S.Cur.Type>=1 && S.Cur.Type<=7);
+ TestTrue(TEXT("Preview valid after hold"),S.Next.Type>=1 && S.Next.Type<=7);
  return true;
 }
 #endif
