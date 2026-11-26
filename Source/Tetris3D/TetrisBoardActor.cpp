@@ -664,9 +664,10 @@ bool ATetrisBoardActor::SaveReplaySnapshot()
 void ATetrisBoardActor::OnSaveReplayPressed()
 {
     const bool bSaved = SaveReplaySnapshot();
+    FString Status = bSaved ? TEXT("Replay snapshot saved") : TEXT("Replay snapshot unavailable or save failed");
+    if (GM) GM->ConsumeReplayStatus(Status);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 4.f,
-        bSaved ? FColor::Green : FColor::Yellow,
-        bSaved ? TEXT("Replay snapshot saved in Saved/Replays") : TEXT("Replay snapshot unavailable or save failed"));
+        bSaved ? FColor::Green : FColor::Yellow, *Status);
 }
 
 void ATetrisBoardActor::ClearHeldInput()

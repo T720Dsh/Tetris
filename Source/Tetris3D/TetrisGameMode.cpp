@@ -299,11 +299,16 @@ bool ATetrisGameMode::ExecuteSimulationCommand(const TetrisReplay::FCommand& Com
 
 bool ATetrisGameMode::SaveCurrentReplay(FString& OutPath)
 {
+    LastReplayStatus.Reset();
 #if !UE_BUILD_SHIPPING
     if (bStartupSmokeSession) return false;
 #endif
     TetrisReplay::FRecording Recording;
-    if (!ReplayRecorder.CopyRecording(Recording) || Recording.Commands.IsEmpty()) return false;
+    if (!ReplayRecorder.CopyRecording(Recording) || Recording.Commands.IsEmpty())
+    {
+        LastReplayStatus = TEXT("No replay recording is available");
+        return false;
+    }
     if (Recording.Commands.Num() == LastReplaySnapshotCommands && !LastReplaySnapshotPath.IsEmpty())
     {
         // A user may move or alter the saved file between requests. Reuse only
@@ -315,14 +320,27 @@ bool ATetrisGameMode::SaveCurrentReplay(FString& OutPath)
             TetrisReplayCodec::Encode(Cached, CachedBytes) && ExpectedBytes == CachedBytes)
         {
             OutPath = LastReplaySnapshotPath;
+            LastReplayStatus = FString::Printf(TEXT("Replay snapshot saved: %s"), *FPaths::GetCleanFilename(LastReplaySnapshotPath));
             return true;
         }
     }
     FString Published;
-    if (!TetrisReplayStorage::SaveNew(Recording, Published)) return false;
+    if (!TetrisReplayStorage::SaveNew(Recording, Published))
+    {
+        LastReplayStatus = TEXT("Replay snapshot could not be saved");
+        return false;
+    }
     LastReplaySnapshotCommands = Recording.Commands.Num();
     LastReplaySnapshotPath = Published;
     OutPath = Published;
+    LastReplayStatus = FString::Printf(TEXT("Replay snapshot saved: %s"), *FPaths::GetCleanFilename(Published));
+    return true;
+}
+
+bool ATetrisGameMode::ConsumeReplayStatus(FString& OutStatus)
+{
+    if (LastReplayStatus.IsEmpty()) return false;
+    OutStatus = MoveTemp(LastReplayStatus);
     return true;
 }
 

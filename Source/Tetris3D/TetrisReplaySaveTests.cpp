@@ -27,6 +27,9 @@ bool FTetrisExplicitReplaySave::RunTest(const FString&)
     const auto Before = GM->Board;
     const bool Saved = GM->SaveCurrentReplay(Path);
     TestTrue(TEXT("Paused snapshot explicitly saved"), Saved);
+    FString SaveStatus;
+    TestTrue(TEXT("Save status available"), GM->ConsumeReplayStatus(SaveStatus));
+    TestTrue(TEXT("Save status names file"), SaveStatus.EndsWith(FPaths::GetCleanFilename(Path)));
     if (Saved)
     {
         const FString First = Path;

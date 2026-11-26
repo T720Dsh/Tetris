@@ -34,6 +34,8 @@ public:
     TetrisReplay::FRecorder ReplayRecorder;
     // Explicit snapshot save; repeated requests for an unchanged snapshot reuse its path.
     bool SaveCurrentReplay(FString& OutPath);
+    FString LastReplayStatus;
+    bool ConsumeReplayStatus(FString& OutStatus);
 
     // Returns action success for existing presentation feedback (not recording validity).
     bool ExecuteSimulationCommand(const TetrisReplay::FCommand& Command, int32* HardDropDistance = nullptr);
