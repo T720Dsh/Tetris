@@ -7,6 +7,7 @@
 #include "Camera/CameraComponent.h"
 #include "ProceduralMeshComponent.h"
 #include "TetrisTypes.h"
+#include "TetrisInputRepeat.h"
 #include "TetrisBoardActor.generated.h"
 
 class ATetrisGameMode;
@@ -59,13 +60,10 @@ public:
     void BuildBackground();
 
     // input state
-    bool bLeftHeld = false;
-    bool bRightHeld = false;
+    FTetrisInputRepeatState HorizontalRepeat;
     bool bDownHeld = false;
-    float DasTimer = 0.f;
-    float ArrTimer = 0.f;
     float DownTimer = 0.f;
-    int32 DasDir = 0;
+    void ClearHeldInput();
 
     float Yaw = 0.f;
     float Pitch = 0.15f;
@@ -93,8 +91,8 @@ protected:
     void ViewRight();
     void ViewReset();
     void ViewFront();
-    void ReleaseLeft() { bLeftHeld = false; DasTimer = 0.f; }
-    void ReleaseRight() { bRightHeld = false; DasTimer = 0.f; }
+    void ReleaseLeft() { HorizontalRepeat.Release(-1); }
+    void ReleaseRight() { HorizontalRepeat.Release(1); }
     void ReleaseDown() { bDownHeld = false; DownTimer = 0.f; }
 
     void OnMouseDrag();

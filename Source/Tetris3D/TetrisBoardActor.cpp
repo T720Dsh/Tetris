@@ -451,7 +451,11 @@ void ATetrisBoardActor::RebuildMesh()
 void ATetrisBoardActor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (!GM) return;
+    if (!GM) { ClearHeldInput(); return; }
+    // Viewport focus is the actual game window focus, not just application activation.
+    const bool bWindowUnfocused = GetWorld() && GetWorld()->GetGameViewport() &&
+        GetWorld()->GetGameViewport()->Viewport && !GetWorld()->GetGameViewport()->Viewport->HasFocus();
+    if (GM->State != ETetrisState::Playing || bWindowUnfocused) ClearHeldInput();
     if (GM->State == ETetrisState::Menu)
     {
         if (BoardMesh->IsMeshSectionVisible(0)) BoardMesh->SetMeshSectionVisible(0, false);
@@ -508,20 +512,9 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
     }
     if (GM->State == ETetrisState::Playing)
     {
-        if (bLeftHeld || bRightHeld)
-        {
-            int32 Dir = bLeftHeld ? -1 : 1;
-            DasTimer += DeltaSeconds * 1000.f;
-            if (DasTimer >= GM->DasTime)
-            {
-                if (ArrTimer <= 0.f)
-                {
-                    if (FTetrisCore::TryMove(GM->Board, Dir, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
-                    ArrTimer = GM->ArrTime;
-                }
-                ArrTimer -= DeltaSeconds * 1000.f;
-            }
-        }
+        HorizontalRepeat.Advance((double)DeltaSeconds * 1000.0, (double)GM->DasTime, (double)GM->ArrTime, TetrisConst::BoardW, [this](int32 Dir) {
+            if (FTetrisCore::TryMove(GM->Board, Dir, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
+        });
         if (bDownHeld)
         {
             DownTimer += DeltaSeconds;
@@ -616,19 +609,22 @@ void ATetrisBoardActor::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
     PlayerInputComponent->BindKey(EKeys::B, IE_Pressed, this, &ATetrisBoardActor::CycleTheme);
 }
 
+void ATetrisBoardActor::ClearHeldInput()
+{
+    HorizontalRepeat.Clear(); bDownHeld = false; DownTimer = 0.f;
+}
+
 void ATetrisBoardActor::MoveLeft()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    bLeftHeld = true; bRightHeld = false;
-    DasTimer = 0.f; ArrTimer = 0.f; DasDir = -1;
+    if (!HorizontalRepeat.Press(-1)) return;
     if (FTetrisCore::TryMove(GM->Board, -1, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
 }
 
 void ATetrisBoardActor::MoveRight()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
-    bRightHeld = true; bLeftHeld = false;
-    DasTimer = 0.f; ArrTimer = 0.f; DasDir = 1;
+    if (!HorizontalRepeat.Press(1)) return;
     if (FTetrisCore::TryMove(GM->Board, 1, 0)) { RequestRender(); GM->PlaySfx(TEXT("move")); }
 }
 
@@ -678,6 +674,7 @@ void ATetrisBoardActor::HoldPiece()
 void ATetrisBoardActor::PauseGame()
 {
     if (!GM) return;
+    ClearHeldInput();
     if (GM->State == ETetrisState::Playing || GM->State == ETetrisState::Paused) GM->TogglePause();
 }
 
@@ -686,6 +683,7 @@ void ATetrisBoardActor::RestartGame()
     if (!GM) return;
     if (GM->State == ETetrisState::Playing || GM->State == ETetrisState::Paused || GM->State == ETetrisState::Result)
     {
+        ClearHeldInput();
         GM->RestartGame();
         RequestRender();
     }
