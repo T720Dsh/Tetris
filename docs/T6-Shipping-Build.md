@@ -6,4 +6,8 @@ Project-only fix: DesktopPlatform dependency and includes/calls are excluded for
 
 Fixed Shipping build: Saved/Logs/T6_Shipping_fixed_build.log, Result: Succeeded, exit 0, 59.15 seconds. Command: bundled dotnet + UnrealBuildTool.dll Tetris3D Win64 Shipping -Project=D:/tetris3d_repo/Tetris3D.uproject -MaxParallelActions=4 -NoUBA. TEMP/TMP were process-local D:/ue-temp.
 
-Compile-only result. Cook, standalone startup, picker interaction, seven-mode gameplay and visual acceptance are NOT verified by this build. No Release or push performed.
+Subsequent Cook/package verification on source a9fb60f succeeded: Saved/Logs/T6_Shipping_package_a9fb60f.log reports BUILD SUCCESSFUL and AutomationTool ExitCode=0. New ignored archive PackedT6-a9fb60f/Windows, 30 files, 590959016 bytes (about 564 MiB), without replacing any old archive. Inner Shipping exe SHA256 C8FB8A060705FC2CD065BDDACF07D906E576B7FE9FFD46FEA79B1CB5C8A0CAC8.
+
+Reproduce with RunUAT.bat BuildCookRun -project=D:/tetris3d_repo/Tetris3D.uproject -noP4 -platform=Win64 -clientconfig=Shipping -ubtargs=-MaxParallelActions=4 -cook -build -stage -pak -archive -archivedirectory=D:/tetris3d_repo/PackedT6-a9fb60f (use a fresh directory; do not overwrite). TEMP/TMP and local DDC were process-local on D; proxy bypass applied only to build process.
+
+Standalone rendered startup, picker interaction, seven-mode gameplay and visual acceptance are NOT verified by this package. No Release or push performed. Shipping lacks a reliable automated exit/acceptance driver; simply killing it after a delay would not prove a successful startup. Do not describe this archive as ready for sale.
