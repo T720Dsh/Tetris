@@ -1,9 +1,11 @@
-# Startup/input static defects
+# T2 startup/input fixes
 
-Base: 9bc830d. Static review found HUD Tick resolving GameMode also forced State=Menu, which could cancel a started game or -AutoPlay state. Removed that write: GameMode remains state owner.
+Static audit found two concrete defects and fixed them:
 
-BoardActor mouse drag read GetInputMouseDelta into DX/DY, then applied a second rotation using uninitialized FVector2D MouseDelta. Removed the second/uninitialized path; valid delta is applied once.
+1. HUD reference resolution no longer writes GameMode State=Menu. GameMode remains sole state owner, preserving AutoPlay and match start state.
+2. Mouse drag now applies the actual DX/DY returned by GetInputMouseDelta once; removed a second rotation using uninitialized MouseDelta.
+3. Rebinding now queues a safe next-tick input-component rebuild, clears held state, and avoids mutating key bindings inside the input callback. Escape/cancel also persists and requests the rebuild.
 
-Evidence: Saved/Logs/T2_startup_input_build.log succeeded; Saved/Logs/T2_startup_input_tests.log has 24 project tests Success, TEST COMPLETE EXIT CODE=0. These core tests are regression coverage, not dedicated world/UI/physical mouse verification. Actual AutoPlay/drag UI test still needed. No new visual acceptance claimed.
+Evidence: T2_rebind_build.log succeeded; T2_rebind_tests.log has 25 project tests Success and TEST COMPLETE EXIT CODE=0. This is logic/regression evidence, not physical mouse/keyboard/handheld play or visual acceptance.
 
-Previously cooked Shipping archive a9fb60f does not contain these changes; must rebuild a fresh archive before claiming packaged fixes.
+Shipping packages built before this commit do not contain these fixes and must be rebuilt.

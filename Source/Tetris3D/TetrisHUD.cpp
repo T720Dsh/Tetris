@@ -423,7 +423,13 @@ void ATetrisHUD::HandleKey(FKey Key)
     if (!GM) return;
     if (bInSettings && SettingCursor >= 0)
     {
-        if (Key == EKeys::Escape) { SettingCursor = -1; return; }
+        if (Key == EKeys::Escape)
+        {
+            SettingCursor = -1;
+            GM->SaveSettings();
+            if (GM->BoardActor) GM->BoardActor->RequestInputRebind();
+            return;
+        }
         // cycle through bindable actions
         TArray<FString> Actions = { TEXT("move_left"), TEXT("move_right"), TEXT("soft_drop"), TEXT("rotate_cw"),
             TEXT("rotate_ccw"), TEXT("rotate_180"), TEXT("hard_drop"), TEXT("hold"), TEXT("pause"), TEXT("restart"),
@@ -437,6 +443,7 @@ void ATetrisHUD::HandleKey(FKey Key)
         {
             SettingCursor = -1;
             GM->SaveSettings();
+            if (GM->BoardActor) GM->BoardActor->RequestInputRebind();
         }
         return;
     }

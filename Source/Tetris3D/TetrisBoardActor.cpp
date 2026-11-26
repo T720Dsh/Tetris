@@ -451,6 +451,14 @@ void ATetrisBoardActor::RebuildMesh()
 void ATetrisBoardActor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (bInputRebindPending && InputComponent)
+    {
+        bInputRebindPending = false;
+        ClearHeldInput();
+        // Rebuild outside input delegate execution; this component owns these key bindings.
+        InputComponent->KeyBindings.Reset();
+        SetupPlayerInputComponent(InputComponent);
+    }
     if (!GM) { ClearHeldInput(); return; }
     // Viewport focus is the actual game window focus, not just application activation.
     const bool bWindowUnfocused = GetWorld() && GetWorld()->GetGameViewport() &&

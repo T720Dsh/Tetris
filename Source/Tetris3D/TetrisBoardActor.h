@@ -64,6 +64,8 @@ public:
     bool bDownHeld = false;
     float DownTimer = 0.f;
     void ClearHeldInput();
+    void RequestInputRebind() { bInputRebindPending = true; }
+    bool bInputRebindPending = false;
 
     float Yaw = 0.f;
     float Pitch = 0.15f;
