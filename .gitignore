@@ -18,3 +18,5 @@ cook_diag.dmp
 # Reproducible original art source scripts only; outputs remain ignored.
 !SourceArt/*.py
 __pycache__/
+# Reproducible unreviewed art candidates: regenerate locally, do not publish binaries.
+Content/ArtCandidates/

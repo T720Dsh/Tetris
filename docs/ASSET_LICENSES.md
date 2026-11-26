@@ -11,7 +11,7 @@ This project currently uses four Content uassets reported by the repository audi
 
 ## Original source candidate
 
-SourceArt/generate_ceramic.py mathematically synthesizes128px Ceramic BaseColor/Normal/ORM maps without external samples; generated hashes/manifest in Saved/ArtCandidates/Ceramic-v1. No external author/URL/license is claimed; owner distribution terms remain to be decided. Three generator tests pass. No Content import, PBR material enable or visual acceptance. SourceArt/README.md documents channel and import requirements.
+SourceArt/generate_ceramic.py mathematically synthesizes128px Ceramic BaseColor/Normal/ORM maps without external samples; generated hashes/manifest in Saved/ArtCandidates/Ceramic-v1. No external author/URL/license is claimed; owner distribution terms remain to be decided. Three generator tests pass. Local candidate Content import completed, but no PBR default material enable or visual acceptance; generated binary candidates ignored, reproducible source retained. SourceArt/README.md documents channel and import requirements.
 
 ## Required before Release
 
