@@ -71,4 +71,25 @@ bool FTetrisRotationContract::RunTest(const FString& Parameters)
     TestEqual(TEXT("Rotated I spans four rows"), Rows.Num(), 4);
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisDropSafety, "Tetris3D.Tests.Safety.BoundedDrop",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisDropSafety::RunTest(const FString& Parameters)
+{
+    for (int32 Type = 1; Type <= 7; ++Type)
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        S.Cur.Type = Type; S.Cur.X = 3; S.Cur.Y = 1;
+        const int32 Distance = FTetrisCore::HardDrop(S);
+        TestTrue(TEXT("Drop distance bounded"), Distance > 0 && Distance <= TetrisConst::BoardH);
+        TestTrue(TEXT("Landed piece valid"), FTetrisCore::CanPlace(S, S.Cur));
+        TestFalse(TEXT("Cannot fall below landed position"), FTetrisCore::TryMove(S, 0, 1));
+        TestEqual(TEXT("Repeat drop is stationary"), FTetrisCore::HardDrop(S), 0);
+    }
+    FTetrisBoardState Invalid;
+    FTetrisCore::Init(Invalid);
+    TestFalse(TEXT("No piece cannot be placed"), FTetrisCore::CanPlace(Invalid, Invalid.Cur));
+    TestEqual(TEXT("No piece cannot drop"), FTetrisCore::HardDrop(Invalid), 0);
+    return true;
+}
 #endif

@@ -67,6 +67,7 @@ void FTetrisCore::NewGame(FTetrisBoardState& S, ETetrisMode Mode)
 
 bool FTetrisCore::CanPlace(const FTetrisBoardState& S, const FActivePiece& P)
 {
+    if (P.Type < 1 || P.Type > 7) return false;
     for (int32 r = 0; r < 4; ++r)
     {
         for (int32 c = 0; c < 4; ++c)
@@ -75,8 +76,8 @@ bool FTetrisCore::CanPlace(const FTetrisBoardState& S, const FActivePiece& P)
             int32 gx = P.X + c;
             int32 gy = P.Y + r;
             if (gx < 0 || gx >= TetrisConst::BoardW) return false;
-            if (gy < 0) return false;
-            if (gy < TetrisConst::BoardH && S.Grid[gx][gy] != 0) return false;
+            if (gy < 0 || gy >= TetrisConst::BoardH) return false;
+            if (S.Grid[gx][gy] != 0) return false;
         }
     }
     return true;
@@ -150,7 +151,9 @@ bool FTetrisCore::TryRotate(FTetrisBoardState& S, int32 Dir)
 int32 FTetrisCore::HardDrop(FTetrisBoardState& S)
 {
     int32 D = 0;
-    while (TryMove(S, 0, 1)) ++D;
+    if (!CanPlace(S, S.Cur)) return 0;
+    // Explicit board-size bound also prevents a future collision regression from hanging input.
+    while (D < TetrisConst::BoardH && TryMove(S, 0, 1)) ++D;
     return D;
 }
 
@@ -246,6 +249,13 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
 
 int32 FTetrisCore::ScoreForClear(FTetrisBoardState& S, int32 Lines, bool bTSpin, int32& OutCombo, bool& OutB2B)
 {
+    OutB2B = false;
+    if (Lines <= 0)
+    {
+        OutCombo = -1;
+        S.Combo = -1;
+        return 0; // No clear points; retain the existing back-to-back chain.
+    }
     int32 Base = 0;
     if (bTSpin) Base = (Lines == 1) ? 800 : (Lines == 2) ? 1200 : (Lines == 3) ? 1600 : 2000;
     else Base = (Lines == 1) ? 100 : (Lines == 2) ? 300 : (Lines == 3) ? 500 : 800;

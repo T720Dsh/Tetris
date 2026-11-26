@@ -1,4 +1,4 @@
-# T1 逻辑基线（进行中，未改生产逻辑）
+# T1 逻辑基线与安全修复（进行中）
 
 UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触碰Python旧线和D:/UE_Tetris3D未提交修改，不推送。SPIKE源码已收口并保留待视觉审查；本阶段仅修改Tetris一个项目。
 
@@ -17,4 +17,14 @@ UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触
 
 本轮只增加测试，没有修改生产逻辑；下一阶段先修底边界再考虑启动游戏。
 
-后续先依据实测失败修复最小正确性缺陷，再扩展SRS方向/边界、锁定/消行、模式目标测试。尚未达到上市级，不进行改名或发布。
+## 第二阶段：底边界与零消行最小修复
+
+- CanPlace拒绝底边界外及无效类型；HardDrop先检查当前位置，并增加BoardH显式迭代上限。
+- ScoreForClear零消行得分改为0，重置combo/输出B2B标志但保留已有B2B链；未实现完整T-spin/mini计分。
+- 新增BoundedDrop测试：7种方块下落距离有界、落点合法、不能继续下降、重复硬降不移动，无活动方块不下降。
+- 构建Saved/Logs/T1_safety_build.log成功。最初多条RunTests命令只执行首项BoundedDrop，不能按exit=0宣称三项通过；已改为单条完整测试族命令。
+- 完整结果Saved/Logs/T1_safety_all.log：5项中FloorBoundary、ZeroLineScore、BoundedDrop、Baseline通过，RotationGeometry仍失败，exit=255。保留红灯、不禁用断言。
+
+复现：UnrealEditor.exe Tetris3D.uproject -NullRHI -unattended -nosplash -ExecCmds="Automation RunTests Tetris3D.Tests; Quit"。测试带180秒外层超时，只终止本任务子进程。未运行图形/AutoPlay。
+
+下一阶段修复旋转几何并扩展SRS方向/边界、锁定/消行、模式目标测试。尚未达到上市级，不进行改名或发布。
