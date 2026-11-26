@@ -67,6 +67,13 @@ namespace TetrisReplayStorage
         return Out.Num();
     }
 
+    int32 CountPending(int32 MaxEntries)
+    {
+        TArray<FString> Pending;
+        IFileManager::Get().FindFiles(Pending, *(Directory() / TEXT("*.tpr.pending")), true, false);
+        return FMath::Min(Pending.Num(), FMath::Clamp(MaxEntries, 0, 128));
+    }
+
     bool Load(const FString& FileName, TetrisReplay::FRecording& Out)
     {
         // Only GUID.tpr names produced by SaveNew are accepted. No separators/dots traversal.

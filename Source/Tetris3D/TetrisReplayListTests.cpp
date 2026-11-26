@@ -9,6 +9,8 @@ bool FTetrisReplayList::RunTest(const FString&)
  TArray<TetrisReplayStorage::FMetadata> Metadata;
  TestEqual(TEXT("Metadata bounded list safe"),TetrisReplayStorage::ListMetadata(Metadata,0),0);
  TestTrue(TEXT("Metadata output empty"),Metadata.IsEmpty());
+ TestTrue(TEXT("Pending diagnostic bounded"),TetrisReplayStorage::CountPending(128)>=0);
+ TestEqual(TEXT("Negative pending bound clamps"),TetrisReplayStorage::CountPending(-1),0);
  return true;
 }
 #endif

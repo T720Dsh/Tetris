@@ -12,4 +12,6 @@ namespace TetrisReplayStorage
     int32 List(TArray<FString>& OutFileNames, int32 MaxEntries = 32);
     struct FMetadata { FString FileName; int32 Bytes = 0; ETetrisMode Mode = ETetrisMode::Sprint20; float Duration = 0.f; int32 Commands = 0; };
     int32 ListMetadata(TArray<FMetadata>& Out, int32 MaxEntries = 32);
+    // Moves no files: stale .pending diagnostics only, bounded and opt-in.
+    int32 CountPending(int32 MaxEntries = 128);
 }
