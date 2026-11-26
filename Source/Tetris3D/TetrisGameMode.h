@@ -97,4 +97,9 @@ protected:
     float ResultTimer = 0.f;
     float ProbeTimer = 0.f;
     bool bResultPending = false;
+#if !UE_BUILD_SHIPPING
+    bool bStartupSmoke = false;
+    double StartupSmokeDeadline = 0.0;
+    int32 StartupSmokeFrames = 0;
+#endif
 };

@@ -12,6 +12,9 @@
 #include "Misc/Paths.h"
 #include "HAL/PlatformFileManager.h"
 #include "Engine/Engine.h"
+#include "UnrealClient.h"
+#include "HAL/PlatformTime.h"
+#include "HAL/PlatformMisc.h"
 
 ATetrisGameMode::ATetrisGameMode()
 {
@@ -112,6 +115,9 @@ void ATetrisGameMode::LoadSettings()
 
 void ATetrisGameMode::SaveSettings()
 {
+#if !UE_BUILD_SHIPPING
+    if (bStartupSmoke) return;
+#endif
     DasTime = FMath::Clamp(DasTime, 0, 1000);
     ArrTime = FMath::Clamp(ArrTime, 0, 1000);
     FString Cfg;
@@ -132,6 +138,9 @@ void ATetrisGameMode::SaveSettings()
 
 void ATetrisGameMode::SaveRecords()
 {
+#if !UE_BUILD_SHIPPING
+    if (bStartupSmoke) return;
+#endif
     FString Rc;
     for (int32 M = 0; M < (int32)ETetrisMode::Count; ++M)
     {
@@ -167,6 +176,16 @@ void ATetrisGameMode::BeginPlay()
         PC->bEnableMouseOverEvents = true;
     }
 
+    // Opt-in Development startup probe, never a seven-mode completion test.
+#if !UE_BUILD_SHIPPING
+    bStartupSmoke = FParse::Param(FCommandLine::Get(), TEXT("StartupSmoke"));
+    if (bStartupSmoke)
+    {
+        bSoundOn = false;
+        StartupSmokeDeadline = FPlatformTime::Seconds() + 6.0;
+        StartupSmokeFrames = 0;
+    }
+#endif
     // auto-play for headless verification: -AutoPlay=<modeIdx> (after board spawn)
     int32 AutoIdx2 = -1;
     if (FParse::Value(FCommandLine::Get(), TEXT("AutoPlay="), AutoIdx2) && AutoIdx2 >= 0 && AutoIdx2 < (int32)ETetrisMode::Count)
@@ -179,6 +198,34 @@ void ATetrisGameMode::BeginPlay()
 void ATetrisGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+    if (bStartupSmoke)
+    {
+        ++StartupSmokeFrames;
+        if (FPlatformTime::Seconds() >= StartupSmokeDeadline)
+        {
+            bStartupSmoke = false;
+            APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+            const FProcMeshSection* Section = BoardActor && BoardActor->BoardMesh
+                ? BoardActor->BoardMesh->GetProcMeshSection(0) : nullptr;
+            const bool bPass = StartupSmokeFrames >= 10 && BoardActor &&
+                Section && Section->ProcVertexBuffer.Num() > 0 &&
+                PC && PC->GetViewTarget() == BoardActor && State == ETetrisState::Playing &&
+                !Board.bGameOver && FTetrisCore::CanPlace(Board, Board.Cur);
+            UE_LOG(LogTemp, Display, TEXT("STARTUP SMOKE: %s mode=%d frames=%d vertices=%d state=%d"),
+                bPass ? TEXT("PASS") : TEXT("FAIL"), static_cast<int32>(Mode), StartupSmokeFrames,
+                Section ? Section->ProcVertexBuffer.Num() : 0, static_cast<int32>(State));
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("startup_smoke_mode_%d"), static_cast<int32>(Mode)), false, true);
+            // Give the asynchronous screenshot two seconds; outer runner remains bounded.
+            GetWorldTimerManager().SetTimerForNextTick([this, bPass]()
+            {
+                FTimerHandle ExitTimer;
+                GetWorldTimerManager().SetTimer(ExitTimer, [bPass]()
+                { FPlatformMisc::RequestExitWithStatus(false, bPass ? 0 : 1); }, 2.f, false);
+            });
+        }
+    }
+#endif
     if (State == ETetrisState::Playing)
     {
         const int32 PiecesBeforeTick = Board.Pieces;
