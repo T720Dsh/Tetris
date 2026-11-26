@@ -61,10 +61,10 @@
 ```bat
 :: 1. 生成项目文件（右键 Tetris3D.uproject → Generate Visual Studio project files）
 :: 2. 编译 Game target：
-D:\Epic\UE_5.8\Engine\Build\BatchFiles\Build.bat Tetris3D Win64 Development -Project=D:\UE_Tetris3D\Tetris3D.uproject
+D:\Epic\UE_5.8\Engine\Build\BatchFiles\Build.bat Tetris3D Win64 Development -Project=D:\tetris3d_repo\Tetris3D.uproject
 
 :: 3. 打包（Cook + BuildCookRun）：
-D:\Epic\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat BuildCookRun -project=D:\UE_Tetris3D\Tetris3D.uproject -noP4 -platform=Win64 -clientconfig=Development -build -stage -pak -archive -archivedirectory=<输出目录>
+D:\Epic\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat BuildCookRun -project=D:\tetris3d_repo\Tetris3D.uproject -noP4 -platform=Win64 -clientconfig=Development -build -stage -pak -archive -archivedirectory=<输出目录>
 ```
 
 ## 📁 项目结构
