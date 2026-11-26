@@ -117,11 +117,10 @@ void FTetrisCore::NewGame(FTetrisBoardState& S, ETetrisMode Mode)
         S.Bag.Swap(i, j);
     }
     S.BagIdx = 0;
-    // pre-spawn next
+    // Current is first queue item; Next is the preview item.
     FActivePiece P;
-    if (S.BagIdx < S.Bag.Num()) { P.Type = S.Bag[S.BagIdx++]; P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER; P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1); S.Next = P; }
-    // spawn current
     if (S.BagIdx < S.Bag.Num()) { P.Type = S.Bag[S.BagIdx++]; P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER; P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1); S.Cur = P; }
+    if (S.BagIdx < S.Bag.Num()) { P.Type = S.Bag[S.BagIdx++]; P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER; P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1); S.Next = P; }
     S.LastFall = 0.f;
 }
 
@@ -352,12 +351,21 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
         for (int32 i = S.Bag.Num() - 1; i > 0; --i) { int32 j = FMath::RandRange(0, i); S.Bag.Swap(i, j); }
         S.BagIdx = 0;
     }
-    FActivePiece P;
-    P.Type = S.Bag[S.BagIdx++];
+    FActivePiece P = S.Next;
+    // Init-only callers have no preview yet; draw a valid current item first.
+    if (P.Type < 1 || P.Type > 7) P.Type = S.Bag[S.BagIdx++];
     P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER;
     P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1);
     S.Cur = P;
-    S.Next = S.Cur; // next display uses bag preview separately handled by actor
+    if (S.BagIdx >= S.Bag.Num())
+    {
+        S.Bag.Reset(); for (int32 i = 1; i <= 7; ++i) S.Bag.Add(i);
+        for (int32 i = S.Bag.Num() - 1; i > 0; --i) { int32 j = FMath::RandRange(0, i); S.Bag.Swap(i, j); }
+        S.BagIdx = 0;
+    }
+    P.Type = S.Bag[S.BagIdx++]; P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER;
+    P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1);
+    S.Next = P;
 
     if (!CanPlace(S, S.Cur)) S.bGameOver = true;
 }
@@ -410,19 +418,14 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
         S.Held.Rot = 0;
         S.Held.X = (S.Held.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER;
         S.Held.Y = TetrisConst::SPAWN_Y;
-        // spawn next from bag
-        if (S.BagIdx >= S.Bag.Num())
-        {
-            S.Bag.Reset();
-            for (int32 i = 1; i <= 7; ++i) S.Bag.Add(i);
-            for (int32 i = S.Bag.Num() - 1; i > 0; --i) { int32 j = FMath::RandRange(0, i); S.Bag.Swap(i, j); }
-            S.BagIdx = 0;
-        }
-        FActivePiece P;
-        P.Type = S.Bag[S.BagIdx++];
+        // Hold consumes the preview item, then advances the preview queue.
+        FActivePiece P = S.Next;
         P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER;
         P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1);
         S.Cur = P;
+        if (S.BagIdx >= S.Bag.Num()) { S.Bag.Reset(); for (int32 i = 1; i <= 7; ++i) S.Bag.Add(i); for (int32 i = 6; i > 0; --i) { int32 j = FMath::RandRange(0, i); S.Bag.Swap(i, j); } S.BagIdx = 0; }
+        P.Type = S.Bag[S.BagIdx++]; P.Rot = 0; P.X = (P.Type == 1) ? TetrisConst::SPAWN_X_I : TetrisConst::SPAWN_X_OTHER; P.Y = TetrisConst::SPAWN_Y; P.IsI = (P.Type == 1);
+        S.Next = P;
         if (!CanPlace(S, S.Cur)) S.bGameOver = true;
     }
     else

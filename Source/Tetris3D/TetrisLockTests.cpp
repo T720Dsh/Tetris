@@ -11,6 +11,7 @@ namespace
         FTetrisBoardState S;
         FTetrisCore::Init(S);
         S.Cur.Type = Type; S.Cur.X = 3; S.Cur.Y = Y;
+        S.Next.Type = 2; // valid preview as in production NewGame
         S.Bag.Init(2, 100); // avoid randomness across automatic spawn boundaries
         return S;
     }
