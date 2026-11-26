@@ -28,8 +28,10 @@ bool FTetrisBevelMesh::RunTest(const FString&)
         TestTrue(TEXT("No degenerate triangles"), Cross.SizeSquared() > 1.e-12);
         TestTrue(TEXT("Outward winding"), FVector::DotProduct(Cross, (A+B+C)/3.0) > 0.0);
     }
-    TestEqual(TEXT("Invalid size rejected"), TetrisBlockGeometry::Build(0,.1).Positions.Num(), 0);
-    TestEqual(TEXT("NaN rejected"), TetrisBlockGeometry::Build(std::numeric_limits<float>::quiet_NaN(),.1).Positions.Num(), 0);
+    TestEqual(TEXT("Invalid size rejected"), TetrisBlockGeometry::Build(0.f,.1f).Positions.Num(), 0);
+    TestEqual(TEXT("NaN rejected"), TetrisBlockGeometry::Build(std::numeric_limits<float>::quiet_NaN(),.1f).Positions.Num(), 0);
+    TestEqual(TEXT("Zero bevel rejected"), TetrisBlockGeometry::Build(1.f, 0.f).Positions.Num(), 0);
+    TestEqual(TEXT("Negative bevel rejected"), TetrisBlockGeometry::Build(1.f, -.1f).Positions.Num(), 0);
     return true;
 }
 #endif

@@ -15,7 +15,7 @@ namespace TetrisBlockGeometry
     inline FMesh Build(float Size, float Bevel)
     {
         FMesh Mesh;
-        if (!FMath::IsFinite(Size) || !FMath::IsFinite(Bevel) || Size <= 0.f) return Mesh;
+        if (!FMath::IsFinite(Size) || !FMath::IsFinite(Bevel) || Size <= 0.f || Bevel <= 0.f) return Mesh;
         const double H = Size * .5;
         const double Radius = FMath::Clamp(static_cast<double>(Bevel), 0.0, H * .49);
         const double Inner = H - Radius;
