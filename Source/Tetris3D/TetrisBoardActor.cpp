@@ -643,7 +643,10 @@ void ATetrisBoardActor::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
     bool bReplayKeyConflict = false;
     for (const auto& Entry : K) bReplayKeyConflict |= Entry.Value == EKeys::F6;
     if (!bReplayKeyConflict)
-        PlayerInputComponent->BindKey(EKeys::F6, IE_Pressed, this, &ATetrisBoardActor::OnSaveReplayPressed);
+    {
+        auto& SaveBinding = PlayerInputComponent->BindKey(EKeys::F6, IE_Pressed, this, &ATetrisBoardActor::OnSaveReplayPressed);
+        SaveBinding.bExecuteWhenPaused = true;
+    }
 
     // mouse orbit: pressed via direct key, handled in Tick via mouse delta
     PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ATetrisBoardActor::OnMouseDrag);

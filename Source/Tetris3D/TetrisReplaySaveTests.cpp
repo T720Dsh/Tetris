@@ -1,6 +1,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "TetrisGameMode.h"
+#include "TetrisBoardActor.h"
+#include "Components/InputComponent.h"
 #include "TetrisReplayStorage.h"
 #include "Misc/Paths.h"
 #include "Engine/World.h"
@@ -58,6 +60,35 @@ bool FTetrisExplicitReplaySave::RunTest(const FString&)
         GM->StartGame(ETetrisMode::Sprint20);
         TestFalse(TEXT("New game cannot reuse previous snapshot"), GM->SaveCurrentReplay(Path));
     }
+    World->DestroyWorld(false);
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisReplaySaveBinding,
+    "Tetris3D.Tests.Replay.ProductionSaveKeyBinding",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisReplaySaveBinding::RunTest(const FString&)
+{
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Binding test world"), World)) return false;
+    ATetrisBoardActor* Board = World->SpawnActor<ATetrisBoardActor>();
+    if (!TestNotNull(TEXT("Production board actor"), Board))
+    { World->DestroyWorld(false); return false; }
+    UInputComponent* Bindings = NewObject<UInputComponent>(Board);
+    Board->SetupPlayerInputComponent(Bindings);
+    int32 SaveCount = 0;
+    for (auto& Binding : Bindings->KeyBindings)
+    {
+        if (Binding.Chord.Key == EKeys::F6 && Binding.KeyEvent == IE_Pressed)
+        {
+            ++SaveCount;
+            TestTrue(TEXT("Save available during engine pause"), Binding.bExecuteWhenPaused);
+            TestTrue(TEXT("Production delegate bound"), Binding.KeyDelegate.IsBound());
+            // Exercise the actual bound handler without GameMode: safe no-save failure.
+            Binding.KeyDelegate.Execute(Binding.Chord.Key);
+        }
+    }
+    TestEqual(TEXT("Exactly one default save shortcut"), SaveCount, 1);
+    TestFalse(TEXT("No authoritative GameMode cannot save"), Board->SaveReplaySnapshot());
     World->DestroyWorld(false);
     return true;
 }
