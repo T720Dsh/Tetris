@@ -308,6 +308,20 @@ void ATetrisHUD::DrawHUDGame()
     DrawText(TEXT("下一个"), VW * 0.86f, VH * 0.08f, 1.0f, FLinearColor(0.8f, 0.8f, 0.9f));
     // hold
     DrawText(TEXT("暂存"), VW * 0.86f, VH * 0.28f, 1.0f, FLinearColor(0.8f, 0.8f, 0.9f));
+    auto DrawMini = [&](int32 Type, float X, float Y, float CellSize)
+    {
+        if (Type < 1 || Type > 7) return;
+        const int32 Palette = Type;
+        TArray<TPair<int32,int32>> Cells; FActivePiece P; P.Type=Type; P.X=0; P.Y=0;
+        FTetrisCore::FillCells(GM->Board, P, Cells, true);
+        for (const auto& Cell : Cells)
+        {
+            FLinearColor Col = TetrisConst::SKIN_COLORS[(int32)GM->Skin][Palette]; Col.A=1.f;
+            FCanvasTileItem Tile(FVector2D(X+Cell.Key*CellSize, Y+Cell.Value*CellSize), FVector2D(CellSize,CellSize), Col); Canvas->DrawItem(Tile);
+        }
+    };
+    DrawMini(GM->Board.Next.Type, VW*0.86f, VH*0.12f, 12.f);
+    DrawMini(GM->Board.Held.Type, VW*0.86f, VH*0.32f, 12.f);
 
     if (GM->State == ETetrisState::Paused)
     {
