@@ -15,3 +15,6 @@ cook_diag.dmp
 !Source/
 !Config/
 !*.uproject
+# Reproducible original art source scripts only; outputs remain ignored.
+!SourceArt/*.py
+__pycache__/

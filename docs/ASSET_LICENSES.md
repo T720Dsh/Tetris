@@ -9,6 +9,10 @@ This project currently uses four Content uassets reported by the repository audi
 - The bevel preview is original generated geometry; it is disabled by default until PBR/material/visual review.
 - Runtime background selection accepts local PNG/JPG/JPEG/BMP paths; this does not grant rights to images selected by users or ship them in the package.
 
+## Original source candidate
+
+SourceArt/generate_ceramic.py mathematically synthesizes128px Ceramic BaseColor/Normal/ORM maps without external samples; generated hashes/manifest in Saved/ArtCandidates/Ceramic-v1. No external author/URL/license is claimed; owner distribution terms remain to be decided. Three generator tests pass. No Content import, PBR material enable or visual acceptance. SourceArt/README.md documents channel and import requirements.
+
 ## Required before Release
 
 Record source URL, author, license and redistribution terms for every material, texture, font, sound, particle and scene asset. Verify packaged cook dependencies and third-party notices. No commercial approval is implied by this ledger.
