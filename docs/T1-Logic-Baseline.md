@@ -47,4 +47,17 @@ UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触
 
 SevenModeBoundaries覆盖七模式门槛前一行/正好达标、只有Blitz在120秒结束、Endless无行数目标、Sprint100在60行不结束。此项是代码审查发现后修复及回归，未宣称有预修复运行红灯。日志Saved/Logs/T1_modes_build.log、T1_modes_tests.log：编译通过，8/8测试通过，exit=0。
 
-下一阶段补完整SRS双向踢墙与正确旋转中心、T-spin/mini、锁定延迟，不把8项测试当作完整T1或上市验收。
+## 第六阶段：双向踢墙选择与坐标转换
+
+补充JLSTZ/I逆时针四个过渡表，按起始状态和方向选择；90度旋转将标准表向上Y转换为棋盘向下行号。非法旋转输入返回false，O保持不变，180度仍为旧自定义策略。当前4×4几何中心未改，不宣称完整标准SRS。
+
+新增三项Automation覆盖I/JLSTZ全部有向90度过渡、四次回转、7个左右墙/底边夹具、非法方向/O/180契约。集成后日志Saved/Logs/T1_srs_build.log与T1_srs_tests.log：编译通过，11/11成功，exit=0。
+
+## 后续手感审查发现
+
+- DAS/ARR已实际接线，但每帧最多重复一次，ARR=0未实现到墙语义，帧率依赖待修复。
+- GameMode调用Core Tick，Actor又对LastFall推进重力，存在重复推进；应统一模拟时钟。
+- 核心与Actor碰地分支均没有真正锁定延迟，当前明确Lock入口主要为硬降。
+- 键位重绑保存后未刷新已有InputComponent；设置界面没有DAS/ARR项。
+
+下一阶段先统一计时与锁定语义，再扩展SRS正确旋转中心、T-spin/mini；不把11项测试当作完整T1或上市验收。

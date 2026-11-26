@@ -167,4 +167,99 @@ bool FTetrisModeGoals::RunTest(const FString& Parameters)
     TestFalse(TEXT("Sprint100 must not end at sixty"), TetrisModeRules::LineGoalReached(ETetrisMode::Sprint100, 60));
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisSRSDirectedTransitions, "Tetris3D.Tests.Rotation.SRSDirectedTransitions",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisSRSDirectedTransitions::RunTest(const FString& Parameters)
+{
+    // All eight directed transitions for I and EACH member of JLSTZ.
+    for (int32 Type : {1, 3, 4, 5, 6, 7})
+    for (int32 From = 0; From < 4; ++From)
+    for (int32 Dir : {-1, 1})
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        S.Cur.Type = Type; S.Cur.IsI = Type == 1;
+        S.Cur.Rot = From; S.Cur.X = 3; S.Cur.Y = 6;
+        const FString Label = FString::Printf(TEXT("Type %d from %d dir %d"), Type, From, Dir);
+        TestTrue(Label + TEXT(" starts valid"), FTetrisCore::CanPlace(S, S.Cur));
+        for (int32 Step = 1; Step <= 4; ++Step)
+        {
+            TestTrue(Label + TEXT(" rotates"), FTetrisCore::TryRotate(S, Dir));
+            TestEqual(Label + TEXT(" target state"), S.Cur.Rot, (From + Step * Dir + 4) % 4);
+            TestTrue(Label + TEXT(" fits"), FTetrisCore::CanPlace(S, S.Cur));
+            TestEqual(Label + TEXT(" no horizontal kick needed"), S.Cur.X, 3);
+            TestEqual(Label + TEXT(" no vertical kick needed"), S.Cur.Y, 6);
+        }
+        TestEqual(Label + TEXT(" four turns restore rotation"), S.Cur.Rot, From);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisSRSBoundaryKicks, "Tetris3D.Tests.Rotation.SRSBoundaryKicks",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisSRSBoundaryKicks::RunTest(const FString& Parameters)
+{
+    struct FCase { int32 Type, From, Dir, X, Y, ExpectedX, ExpectedY; };
+    // Explicit expected offsets, not derived from the production kick tables.
+    const FCase Cases[] = {
+        {3, 1, -1, -1, 6, 0, 6},  // T left wall: R -> 0, +1
+        {3, 3, -1, 7, 6, 6, 6},   // T right wall: L -> 2, -1
+        {1, 1, -1, -2, 6, 0, 6},  // I left wall: R -> 0, +2 (CW reuse fails)
+        {1, 3, -1, 8, 6, 6, 6},   // I right wall: L -> 2, -2
+        {1, 1, 1, -2, 6, 0, 6},   // I left wall: R -> 2, +2
+        {1, 3, 1, 8, 6, 6, 6},    // I right wall: L -> 0, -2
+        {3, 0, -1, 3, 19, 4, 18}  // T floor: 0 -> L, SRS (+1,+1) means row -1
+    };
+    for (const FCase& C : Cases)
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        S.Cur.Type = C.Type; S.Cur.IsI = C.Type == 1;
+        S.Cur.Rot = C.From; S.Cur.X = C.X; S.Cur.Y = C.Y;
+        const FString Label = FString::Printf(TEXT("Type %d from %d dir %d at (%d,%d)"), C.Type, C.From, C.Dir, C.X, C.Y);
+        TestTrue(Label + TEXT(" starts valid"), FTetrisCore::CanPlace(S, S.Cur));
+        FActivePiece Unkicked = S.Cur;
+        Unkicked.Rot = (C.From + C.Dir + 4) % 4;
+        TestFalse(Label + TEXT(" requires kick"), FTetrisCore::CanPlace(S, Unkicked));
+        TestTrue(Label + TEXT(" rotates"), FTetrisCore::TryRotate(S, C.Dir));
+        TestEqual(Label + TEXT(" rotation"), S.Cur.Rot, Unkicked.Rot);
+        TestEqual(Label + TEXT(" kick X"), S.Cur.X, C.ExpectedX);
+        TestEqual(Label + TEXT(" kick Y"), S.Cur.Y, C.ExpectedY);
+        TestTrue(Label + TEXT(" result fits"), FTetrisCore::CanPlace(S, S.Cur));
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisRotationInputContract, "Tetris3D.Tests.Rotation.InputAndOInvariant",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisRotationInputContract::RunTest(const FString& Parameters)
+{
+    for (int32 Type = 1; Type <= 7; ++Type)
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        S.Cur.Type = Type; S.Cur.Rot = 1; S.Cur.X = 3; S.Cur.Y = 6;
+        for (int32 Dir : {0, -2, 3, 4, -5, MAX_int32, MIN_int32})
+        {
+            TestFalse(TEXT("Unsupported direction rejected including O"), FTetrisCore::TryRotate(S, Dir));
+            TestEqual(TEXT("Rejected input preserves rotation"), S.Cur.Rot, 1);
+            TestEqual(TEXT("Rejected input preserves X"), S.Cur.X, 3);
+            TestEqual(TEXT("Rejected input preserves Y"), S.Cur.Y, 6);
+        }
+        TestTrue(TEXT("180 remains supported"), FTetrisCore::TryRotate(S, 2));
+        TestEqual(TEXT("180 target or invariant O"), S.Cur.Rot, Type == 2 ? 1 : 3);
+        TestTrue(TEXT("180 result fits"), FTetrisCore::CanPlace(S, S.Cur));
+        if (Type == 2)
+        {
+            for (int32 Dir : {-1, 1, 2})
+            {
+                TestTrue(TEXT("O accepts supported input"), FTetrisCore::TryRotate(S, Dir));
+                TestEqual(TEXT("O rotation unchanged"), S.Cur.Rot, 1);
+                TestEqual(TEXT("O X unchanged"), S.Cur.X, 3);
+                TestEqual(TEXT("O Y unchanged"), S.Cur.Y, 6);
+            }
+        }
+    }
+    return true;
+}
 #endif

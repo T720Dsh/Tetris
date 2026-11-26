@@ -129,30 +129,49 @@ static void RotateMatrixCW(const int32* In, int32* Out)
             Out[c * 4 + (3 - r)] = In[r * 4 + c];
 }
 
+// Standard SRS offsets use positive Y upwards. Rows are indexed by FROM state;
+// the existing public tables contain only clockwise transitions.
+static const int32 KicksJLSTZCCW[4][5][2] = {
+    { {0,0}, {1,0}, {1,1}, {0,-2}, {1,-2} },       // 0 -> L
+    { {0,0}, {1,0}, {1,-1}, {0,2}, {1,2} },       // R -> 0
+    { {0,0}, {-1,0}, {-1,1}, {0,-2}, {-1,-2} },   // 2 -> R
+    { {0,0}, {-1,0}, {-1,-1}, {0,2}, {-1,2} }     // L -> 2
+};
+static const int32 KicksICCW[4][5][2] = {
+    { {0,0}, {-1,0}, {2,0}, {-1,2}, {2,-1} },     // 0 -> L
+    { {0,0}, {2,0}, {-1,0}, {2,1}, {-1,-2} },     // R -> 0
+    { {0,0}, {1,0}, {-2,0}, {1,-2}, {-2,1} },     // 2 -> R
+    { {0,0}, {-2,0}, {1,0}, {-2,-1}, {1,2} }     // L -> 2
+};
+
 bool FTetrisCore::TryRotate(FTetrisBoardState& S, int32 Dir)
 {
-    if (S.Cur.Type == 2) return true; // O piece
+    if (Dir != -1 && Dir != 1 && Dir != 2) return false;
+    if (S.Cur.Type == 2) return true; // O piece remains invariant
 
-    int32 NewRot = (S.Cur.Rot + Dir + 4) % 4;
-    int32 KickIdx = S.Cur.Rot; // kicks indexed by from-state
+    const int32 FromRot = ((S.Cur.Rot % 4) + 4) % 4;
+    const int32 NewRot = (FromRot + Dir + 4) % 4;
+    const bool bClockwise = NewRot == (FromRot + 1) % 4;
+    const int32 (*Kicks)[2] = nullptr;
+    if (Dir == 2 || bClockwise)
+        Kicks = S.Cur.Type == 1 ? TetrisConst::KICKS_I[FromRot] : TetrisConst::KICKS_JLSTZ[FromRot];
+    else
+        Kicks = S.Cur.Type == 1 ? KicksICCW[FromRot] : KicksJLSTZCCW[FromRot];
 
     for (int32 a = 0; a < 5; ++a)
     {
         FActivePiece Q = S.Cur;
         Q.Rot = NewRot;
-        int32 KickX = 0, KickY = 0;
-        if (S.Cur.Type == 1) { KickX = TetrisConst::KICKS_I[KickIdx][a][0]; KickY = TetrisConst::KICKS_I[KickIdx][a][1]; }
-        else { KickX = TetrisConst::KICKS_JLSTZ[KickIdx][a][0]; KickY = TetrisConst::KICKS_JLSTZ[KickIdx][a][1]; }
-        Q.X += KickX;
-        Q.Y += KickY;
-        // SRS: for 180 we use simplified (try offsets 0 and +-1)
+        Q.X += Kicks[a][0];
+        // Board rows grow DOWN, opposite to standard SRS's Y axis.
+        // 180 is not defined by SRS: retain the existing legacy offsets below.
+        Q.Y += Dir == 2 ? Kicks[a][1] : -Kicks[a][1];
         if (Dir == 2)
         {
-            if (a == 0) { /* no kick */ }
-            else if (a == 1) { Q.X += 1; }
-            else if (a == 2) { Q.X -= 1; }
-            else if (a == 3) { Q.Y += 1; }
-            else { Q.Y -= 1; }
+            if (a == 1) Q.X += 1;
+            else if (a == 2) Q.X -= 1;
+            else if (a == 3) Q.Y += 1;
+            else if (a == 4) Q.Y -= 1;
         }
         if (CanPlace(S, Q))
         {
