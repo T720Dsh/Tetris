@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "TetrisCore.h"
+#include "TetrisModeRules.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisBaseline, "Tetris3D.Tests.Baseline",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -143,6 +144,27 @@ bool FTetrisMultiClear::RunTest(const FString& Parameters)
         for (const auto& Column : S.Grid) for (int32 Cell : Column) Occupied += Cell != 0;
         TestEqual(TEXT("Only survivor and locked O remain"), Occupied, 5);
     }
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisModeGoals, "Tetris3D.Tests.Modes.SevenModeBoundaries",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisModeGoals::RunTest(const FString& Parameters)
+{
+    const int32 Goals[] = {20, 40, 100, 1500, 0, 40, 0};
+    for (int32 I = 0; I < 7; ++I)
+    {
+        const auto Mode = static_cast<ETetrisMode>(I);
+        TestEqual(TEXT("Explicit mode goal"), TetrisModeRules::LineGoal(Mode), Goals[I]);
+        if (Goals[I] > 0)
+        {
+            TestFalse(TEXT("One line short"), TetrisModeRules::LineGoalReached(Mode, Goals[I]-1));
+            TestTrue(TEXT("Exact goal"), TetrisModeRules::LineGoalReached(Mode, Goals[I]));
+        }
+        else TestFalse(TEXT("No line goal"), TetrisModeRules::LineGoalReached(Mode, 100000));
+        TestFalse(TEXT("Below time limit"), TetrisModeRules::TimeLimitReached(Mode, 119.99f));
+        TestEqual(TEXT("Only Blitz ends at 120 seconds"), TetrisModeRules::TimeLimitReached(Mode, 120.f), Mode == ETetrisMode::Blitz120);
+    }
+    TestFalse(TEXT("Sprint100 must not end at sixty"), TetrisModeRules::LineGoalReached(ETetrisMode::Sprint100, 60));
     return true;
 }
 #endif

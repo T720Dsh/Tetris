@@ -41,4 +41,10 @@ UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触
 
 将逐行按旧索引移动替换为从底向上单次压缩：跳过FullRows，将幸存行保持顺序复制到写游标，顶部补零。修复后日志Saved/Logs/T1_lines_fixed_build.log和T1_lines_fixed_tests.log：编译通过，7/7测试成功，exit=0，无修改断言或反复空重跑。
 
-下一阶段补完整SRS双向踢墙与正确旋转中心、T-spin/mini、锁定延迟和模式目标，不把7项测试当作完整T1或上市验收。
+## 第五阶段：显式模式目标
+
+审查发现Sprint100使用(枚举序号+1)*20，实际在60行结束。新增TetrisModeRules.h，将七模式的行数/时间目标显式列出，并让GameMode生产判断调用同一纯逻辑；不改变成绩落盘与结果界面路径。
+
+SevenModeBoundaries覆盖七模式门槛前一行/正好达标、只有Blitz在120秒结束、Endless无行数目标、Sprint100在60行不结束。此项是代码审查发现后修复及回归，未宣称有预修复运行红灯。日志Saved/Logs/T1_modes_build.log、T1_modes_tests.log：编译通过，8/8测试通过，exit=0。
+
+下一阶段补完整SRS双向踢墙与正确旋转中心、T-spin/mini、锁定延迟，不把8项测试当作完整T1或上市验收。

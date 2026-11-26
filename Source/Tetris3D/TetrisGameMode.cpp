@@ -1,5 +1,6 @@
-﻿// TETRIS 3D RUSH - game mode implementation
+// TETRIS 3D RUSH - game mode implementation
 #include "TetrisGameMode.h"
+#include "TetrisModeRules.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
 #include "Kismet/GameplayStatics.h"
@@ -218,7 +219,7 @@ void ATetrisGameMode::UpdateState()
     case ETetrisMode::Sprint20:
     case ETetrisMode::Sprint40:
     case ETetrisMode::Sprint100:
-        if (Board.Lines >= ((int32)Mode + 1) * 20)
+        if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
             int32 M = (int32)Mode;
@@ -231,7 +232,7 @@ void ATetrisGameMode::UpdateState()
         }
         break;
     case ETetrisMode::Marathon1500:
-        if (Board.Lines >= 1500)
+        if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
             int32 M = (int32)Mode;
@@ -242,7 +243,7 @@ void ATetrisGameMode::UpdateState()
         }
         break;
     case ETetrisMode::Blitz120:
-        if (Board.Elapsed >= 120.f)
+        if (TetrisModeRules::TimeLimitReached(Mode, Board.Elapsed))
         {
             int32 M = (int32)Mode;
             if (Board.Score > BestScores[M]) BestScores[M] = Board.Score;
@@ -252,7 +253,7 @@ void ATetrisGameMode::UpdateState()
         }
         break;
     case ETetrisMode::Cheese40:
-        if (Board.Lines >= 40)
+        if (TetrisModeRules::LineGoalReached(Mode, Board.Lines))
         {
             Board.bCleared = true;
             int32 M = (int32)Mode;
