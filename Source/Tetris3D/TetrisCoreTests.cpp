@@ -203,7 +203,7 @@ bool FTetrisSRSBoundaryKicks::RunTest(const FString& Parameters)
     // Explicit expected offsets, not derived from the production kick tables.
     const FCase Cases[] = {
         {3, 1, -1, -1, 6, 0, 6},  // T left wall: R -> 0, +1
-        {3, 3, -1, 7, 6, 6, 6},   // T right wall: L -> 2, -1
+        {3, 3, -1, 8, 6, 7, 6},   // T right wall with 3x3 pivot: L -> 2, -1
         {1, 1, -1, -2, 6, 0, 6},  // I left wall: R -> 0, +2 (CW reuse fails)
         {1, 3, -1, 8, 6, 6, 6},   // I right wall: L -> 2, -2
         {1, 1, 1, -2, 6, 0, 6},   // I left wall: R -> 2, +2
@@ -280,6 +280,30 @@ bool FTetrisGravityClock::RunTest(const FString& Parameters)
     S.bGameOver = true;
     FTetrisCore::Tick(S, 1.f);
     TestEqual(TEXT("Game over freezes clock"), S.Elapsed, Before);
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisTPivot, "Tetris3D.Tests.Rotation.TPivotCoordinates",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisTPivot::RunTest(const FString&)
+{
+    FTetrisBoardState S;
+    FTetrisCore::Init(S);
+    S.Cur.Type = 3; S.Cur.X = 3; S.Cur.Y = 5;
+    const TArray<TPair<int32,int32>> Expected[] = {
+        {{4,6},{3,7},{4,7},{5,7}},
+        {{4,6},{4,7},{5,7},{4,8}},
+        {{3,7},{4,7},{5,7},{4,8}},
+        {{4,6},{3,7},{4,7},{4,8}}
+    };
+    for (int32 Rotation = 0; Rotation < 4; ++Rotation)
+    {
+        S.Cur.Rot = Rotation;
+        TArray<TPair<int32,int32>> Cells;
+        FTetrisCore::FillCells(S, S.Cur, Cells, true);
+        TestEqual(TEXT("Four occupied cells"), Cells.Num(), 4);
+        for (const auto& Cell : Expected[Rotation])
+            TestTrue(FString::Printf(TEXT("Rotation %d includes (%d,%d)"), Rotation, Cell.Key, Cell.Value), Cells.Contains(Cell));
+    }
     return true;
 }
 #endif

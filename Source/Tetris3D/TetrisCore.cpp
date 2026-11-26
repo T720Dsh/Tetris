@@ -56,7 +56,8 @@ int32 FTetrisCore::GetShapeVal(int32 Type, int32 Row, int32 Col)
 }
 
 // One geometry lookup for collision, rendering and locking. O remains invariant.
-// This preserves the existing 4x4 spawn matrices; full SRS pivot/kick compliance is separate.
+// I rotates about (1.5,1.5); JLSTZ uses its 3x3 region at rows 1..3,
+// pivot (1,2). Preserve existing spawn offsets; O does not rotate.
 static int32 RotatedCell(const FActivePiece& P, int32 Row, int32 Col)
 {
     if (P.Type < 1 || P.Type > 7) return 0;
@@ -65,8 +66,9 @@ static int32 RotatedCell(const FActivePiece& P, int32 Row, int32 Col)
     {
         const int32 OldRow = Row;
         Row = 3 - Col;
-        Col = OldRow;
+        Col = P.Type == 1 ? OldRow : OldRow - 1;
     }
+    if (Row < 0 || Row >= 4 || Col < 0 || Col >= 4) return 0;
     return FTetrisCore::GetShapeVal(P.Type, Row, Col);
 }
 

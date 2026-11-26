@@ -71,3 +71,9 @@ SevenModeBoundaries覆盖七模式门槛前一行/正好达标、只有Blitz在1
 GameMode在Pieces变化时播放lock/clear反馈；Actor不重新推进时钟。新增Lock测试覆盖接地0.5秒、帧分片等价、15次预算、失败输入、离台、生命周期和非法delta。
 
 日志Saved/Logs/T2_lock_build.log、T2_lock_tests.log：编译成功，17项测试全部成功，exit=0。仍未完成玩家可调锁定参数、DAS/ARR设置界面、完整T-spin/mini、真实七模式/图形试玩。
+
+## 第九阶段：JLSTZ旋转中心
+
+JLSTZ改为围绕现有出生态3×3区域中心(1,2)旋转，I仍为(1.5,1.5)，O保持不变。碰撞/显示/锁定继续共用占格查询，查询越出4×4区域返回空格。新增TPivotCoordinates，明确列出T方块4个朝向的独立坐标，不从生产helper生成期望值。原右墙T夹具因中心改变调整为从x=8踢到x=7，仍需真实踢墙才能成功。
+
+日志Saved/Logs/T1_pivot_build.log和T1_pivot_tests.log：编译成功，21项UE测试成功，exit=0。保留180度自定义踢墙策略，不宣称完整Guideline计分或T-spin已正确。
