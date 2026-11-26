@@ -22,7 +22,7 @@ struct FTetrisInputRepeatState
         else ArrElapsedMs += DeltaMs;
         DasElapsedMs=DasMs;
         if (ArrMs==0.0) { for (;N<BoardWidth&&N<256;++N) Move(D); ArrElapsedMs=0.0; return N; }
-        while (ArrElapsedMs>=ArrMs&&N<256) { ArrElapsedMs-=ArrMs; Move(D); ++N; }
+        while (ArrElapsedMs + 1.e-7 >= ArrMs&&N<256) { ArrElapsedMs=FMath::Max(0.0, ArrElapsedMs-ArrMs); Move(D); ++N; }
         return N;
     }
 };

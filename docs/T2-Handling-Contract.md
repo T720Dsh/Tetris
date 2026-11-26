@@ -23,7 +23,7 @@
 
 ## 验收要求
 
-纯helper测试验证阈值、帧分片、ARR=0、非法时间和方向恢复；生产Actor已接入纯helper：按下立即移动、DAS/ARR补偿、ARR=0到墙、方向恢复，非Playing/窗口失焦清理held。T2_input_build.log编译成功，T2_input_tests.log显示InputRepeat.Contracts及既有全部测试通过（日志18个测试项），TEST COMPLETE EXIT CODE=0。真实手感仍需键鼠/手柄试玩，不能用纯逻辑替代输入到屏幕端到端延迟。
+纯helper测试验证阈值、帧分片、ARR=0、非法时间和方向恢复；生产Actor已接入纯helper：按下立即移动、DAS/ARR补偿、ARR=0到墙、方向恢复，非Playing/窗口失焦清理held。T2_input_build.log编译成功，T2_input_tests.log显示InputRepeat.Contracts及既有全部测试通过（日志18个测试项），TEST COMPLETE EXIT CODE=0；补充FramePartitions/Bounds覆盖后，T2_partitions_fixed_build.log与T2_partitions_fixed_tests.log编译成功、20个测试项全部成功。修复了144fps分片下的浮点阈值舍入（ARR比较加入极小容差）。真实手感仍需键鼠/手柄试玩，不能用纯逻辑替代输入到屏幕端到端延迟。
 
 ## 延迟测量
 
