@@ -61,4 +61,50 @@ bool FTetrisSpinActions::RunTest(const FString&)
  TestFalse(TEXT("Hold clears spin"),S.bLastSuccessfulRotation);
  return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisSpinOrientations,
+ "Tetris3D.Tests.Scoring.FourOrientationCorners",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FTetrisSpinOrientations::RunTest(const FString&)
+{
+ const FIntPoint Corners[]={{0,1},{2,1},{2,3},{0,3}};
+ for(int32 Rot=0;Rot<4;++Rot)
+ {
+  FTetrisBoardState S;FTetrisCore::Init(S);
+  S.Cur.Type=3;S.Cur.X=3;S.Cur.Y=5;S.Cur.Rot=Rot;
+  S.bLastSuccessfulRotation=true;S.LastRotationKick=0;
+  for(int32 Offset:{0,1,2})
+  { const auto C=Corners[(Rot+Offset)%4];S.Grid[3+C.X][5+C.Y]=7; }
+  TestTrue(TEXT("Each orientation full front pair"),FTetrisCore::ClassifyTSpin(S,S.Cur)==ETetrisTSpinKind::Full);
+  const auto Front=Corners[(Rot+1)%4],Back=Corners[(Rot+3)%4];
+  S.Grid[3+Front.X][5+Front.Y]=0;S.Grid[3+Back.X][5+Back.Y]=7;
+  TestTrue(TEXT("Each orientation one front is mini"),FTetrisCore::ClassifyTSpin(S,S.Cur)==ETetrisTSpinKind::Mini);
+  S.bLastSuccessfulRotation=false;
+  TestTrue(TEXT("Every orientation requires actual rotation"),FTetrisCore::ClassifyTSpin(S,S.Cur)==ETetrisTSpinKind::None);
+ }
+ return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisSpinLockSingle,
+ "Tetris3D.Tests.Scoring.RealQuarterTurnSingle",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FTetrisSpinLockSingle::RunTest(const FString&)
+{
+ FTetrisBoardState S;FTetrisCore::NewGame(S,ETetrisMode::Endless,731);
+ for(int32 Round=0;Round<2;++Round)
+ {
+  for(auto& Column:S.Grid)for(int32& Cell:Column)Cell=0;
+  S.Cur.Type=3;S.Cur.X=3;S.Cur.Y=5;S.Cur.Rot=3;S.Cur.IsI=false;
+  S.bLastSuccessfulRotation=false;S.LastRotationKick=-1;
+  S.Grid[3][6]=7;S.Grid[5][6]=7;S.Grid[5][8]=7;
+  for(int32 X=0;X<TetrisConst::BoardW;++X)if(X<3||X>5)S.Grid[X][7]=7;
+  TestTrue(TEXT("Pre-turn piece valid"),FTetrisCore::CanPlace(S,S.Cur));
+  TestTrue(TEXT("Production quarter turn succeeds"),FTetrisCore::TryRotate(S,1));
+  TestEqual(TEXT("No forged kick needed"),S.LastRotationKick,0);
+  TestEqual(TEXT("Zero-distance hard drop preserves rotation"),FTetrisCore::HardDrop(S),0);
+  const int32 Before=S.Score;
+  FTetrisCore::Lock(S);
+  TestEqual(TEXT("Real Lock clears a line"),S.LastClear,1);
+  TestTrue(TEXT("Lock records full spin"),S.LastTSpinKind==ETetrisTSpinKind::Full);
+  TestEqual(TEXT("Full single scoring with B2B and combo"),S.Score-Before,Round==0?800:1250);
+  TestEqual(TEXT("Spin chain increments"),S.B2B,Round+1);
+ }
+ return true;
+}
 #endif

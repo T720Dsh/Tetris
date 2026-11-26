@@ -8,4 +8,4 @@ T方块pivot(1,2)四角至少3个被占，按朝向前角判断Full/Mini；90度
 
 新增3项测试：分类及Lock保留mini零清、B2B/Combo分数、动作资格取消/保留。曾发生代理并发覆盖测试文件，已恢复root版本，代理停止后对冻结源码重新编译和执行，首次并发期间结果不作为最终证据。
 
-最终日志Saved/Logs/T1_scoring_frozen_build.log与T1_scoring_frozen_tests.log：编译成功，24个项目测试Result=Success，TEST COMPLETE EXIT CODE=0。测试未覆盖所有朝向槽位/真实第五踢墙到消行的端到端路径，后续需要补充；不把24个测试称为完整Guideline或上市级验收。
+最终日志Saved/Logs/T1_scoring_frozen_build.log与T1_scoring_frozen_tests.log：编译成功，24个项目测试Result=Success，TEST COMPLETE EXIT CODE=0。此前未覆盖所有朝向槽位/真实第五踢墙到消行路径。后续T1_spin_paths_build.log成功，T1_spin_paths_tests.log中46项全部Success：新增四朝向前角Full/Mini与无旋转拒绝矩阵，并用真实TryRotate（不手设资格）→零距离HardDrop→Lock完成两次Tspin单消，验证800/1250分和B2B链。依然未覆盖真实第五踢墙升级到消行的端到端路径，不把这些测试称为完整Guideline或上市级验收。
