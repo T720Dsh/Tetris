@@ -49,6 +49,14 @@ namespace TetrisReplay
         return true;
     }
 
+    inline bool PlayUntil(const FRecording& R, int32 InclusiveCommandCount, FTetrisBoardState& Out)
+    {
+        if (!Validate(R) || InclusiveCommandCount < 0 || InclusiveCommandCount > R.Commands.Num()) return false;
+        FTetrisBoardState Result; FTetrisCore::NewGame(Result, R.Mode, R.Seed);
+        for (int32 I=0; I<InclusiveCommandCount; ++I) Apply(Result, R.Commands[I]);
+        Out = MoveTemp(Result); return true;
+    }
+
     inline bool Play(const FRecording& R, FTetrisBoardState& Out)
     {
         if (!Validate(R)) return false;
