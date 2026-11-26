@@ -23,6 +23,21 @@ int32 FTetrisCore::GetShapeVal(int32 Type, int32 Row, int32 Col)
     return M[Row * 4 + Col];
 }
 
+// One geometry lookup for collision, rendering and locking. O remains invariant.
+// This preserves the existing 4x4 spawn matrices; full SRS pivot/kick compliance is separate.
+static int32 RotatedCell(const FActivePiece& P, int32 Row, int32 Col)
+{
+    if (P.Type < 1 || P.Type > 7) return 0;
+    const int32 Turns = P.Type == 2 ? 0 : ((P.Rot % 4) + 4) % 4;
+    for (int32 I = 0; I < Turns; ++I)
+    {
+        const int32 OldRow = Row;
+        Row = 3 - Col;
+        Col = OldRow;
+    }
+    return FTetrisCore::GetShapeVal(P.Type, Row, Col);
+}
+
 void FTetrisCore::Init(FTetrisBoardState& S)
 {
     S.Grid.SetNum(TetrisConst::BoardW);
@@ -72,7 +87,7 @@ bool FTetrisCore::CanPlace(const FTetrisBoardState& S, const FActivePiece& P)
     {
         for (int32 c = 0; c < 4; ++c)
         {
-            if (GetShapeVal(P.Type, r, c) == 0) continue;
+            if (RotatedCell(P, r, c) == 0) continue;
             int32 gx = P.X + c;
             int32 gy = P.Y + r;
             if (gx < 0 || gx >= TetrisConst::BoardW) return false;
@@ -177,11 +192,13 @@ bool FTetrisCore::IsTSpin(const FTetrisBoardState& S, const FActivePiece& P)
 
 void FTetrisCore::Lock(FTetrisBoardState& S)
 {
+    // Reject invalid states before any grid write.
+    if (!CanPlace(S, S.Cur)) { S.bGameOver = true; return; }
     for (int32 r = 0; r < 4; ++r)
     {
         for (int32 c = 0; c < 4; ++c)
         {
-            if (GetShapeVal(S.Cur.Type, r, c) == 0) continue;
+            if (RotatedCell(S.Cur, r, c) == 0) continue;
             int32 gx = S.Cur.X + c;
             int32 gy = S.Cur.Y + r;
             if (gy >= 0 && gy < TetrisConst::BoardH) S.Grid[gx][gy] = S.Cur.Type;
@@ -348,7 +365,7 @@ void FTetrisCore::FillCells(const FTetrisBoardState& S, FActivePiece P, TArray<T
     {
         for (int32 c = 0; c < 4; ++c)
         {
-            if (GetShapeVal(P.Type, r, c) == 0) continue;
+            if (RotatedCell(P, r, c) == 0) continue;
             int32 gx = P.X + c;
             int32 gy = P.Y + r;
             if (bActive && (gx < 0 || gx >= TetrisConst::BoardW || gy < 0 || gy >= TetrisConst::BoardH)) continue;

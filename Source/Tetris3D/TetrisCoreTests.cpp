@@ -92,4 +92,34 @@ bool FTetrisDropSafety::RunTest(const FString& Parameters)
     TestEqual(TEXT("No piece cannot drop"), FTetrisCore::HardDrop(Invalid), 0);
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisGeometryAgreement, "Tetris3D.Tests.Geometry.RenderingCollisionLockAgree",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisGeometryAgreement::RunTest(const FString& Parameters)
+{
+    for (int32 Type = 1; Type <= 7; ++Type)
+    for (int32 Rotation = 0; Rotation < 4; ++Rotation)
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        S.Cur.Type = Type; S.Cur.Rot = Rotation; S.Cur.X = 3; S.Cur.Y = 5;
+        TArray<TPair<int32,int32>> Cells;
+        FTetrisCore::FillCells(S, S.Cur, Cells, true);
+        if (!TestEqual(TEXT("Every orientation has four cells"), Cells.Num(), 4)) continue;
+        TestTrue(TEXT("Empty board placement fits"), FTetrisCore::CanPlace(S, S.Cur));
+        S.Grid[Cells[0].Key][Cells[0].Value] = 7;
+        TestFalse(TEXT("Rendered cell blocks collision"), FTetrisCore::CanPlace(S, S.Cur));
+        S.Grid[Cells[0].Key][Cells[0].Value] = 0;
+        FTetrisCore::Lock(S);
+        for (const auto& Cell : Cells)
+            TestEqual(TEXT("Lock writes rendered occupied cell"), S.Grid[Cell.Key][Cell.Value], Type);
+        TestEqual(TEXT("No line score from empty-board lock"), S.Score, 0);
+    }
+    FTetrisBoardState Invalid;
+    FTetrisCore::Init(Invalid);
+    Invalid.Cur.Type = 1; Invalid.Cur.X = -20;
+    FTetrisCore::Lock(Invalid);
+    TestTrue(TEXT("Invalid lock fails safely"), Invalid.bGameOver);
+    TestEqual(TEXT("Invalid lock does not count a piece"), Invalid.Pieces, 0);
+    return true;
+}
 #endif

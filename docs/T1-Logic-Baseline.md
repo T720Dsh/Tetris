@@ -27,4 +27,12 @@ UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触
 
 复现：UnrealEditor.exe Tetris3D.uproject -NullRHI -unattended -nosplash -ExecCmds="Automation RunTests Tetris3D.Tests; Quit"。测试带180秒外层超时，只终止本任务子进程。未运行图形/AutoPlay。
 
-下一阶段修复旋转几何并扩展SRS方向/边界、锁定/消行、模式目标测试。尚未达到上市级，不进行改名或发布。
+## 第三阶段：旋转几何一致性
+
+统一RotatedCell用于CanPlace、FillCells和Lock；O方块保持不变；Lock先校验位置，避免越界写入。保持现有4×4出生态矩阵，不能据此宣称完整SRS旋转中心/双向踢墙已经正确。
+
+新增RenderingCollisionLockAgree遍历7种方块×4个旋转态，验证每态4格、显示占格可阻挡碰撞、锁定写入同样的格子及无消行不加分；另验证非法锁定不会计入Pieces。
+
+最终日志Saved/Logs/T1_geometry_build.log与T1_geometry_tests.log：编译通过、6/6测试通过、TEST COMPLETE EXIT CODE=0。原三项红灯均已转绿；没有图形试玩或七模式通关证据。
+
+下一阶段补完整SRS双向踢墙与正确旋转中心、多行消除、T-spin/mini、锁定延迟和模式目标，不把6项测试当作完整T1或上市验收。
