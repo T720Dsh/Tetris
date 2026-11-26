@@ -1,0 +1,74 @@
+// Bounded baseline tests: never invoke HardDrop or a game world before floor safety is fixed.
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#include "TetrisCore.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisBaseline, "Tetris3D.Tests.Baseline",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisBaseline::RunTest(const FString& Parameters)
+{
+    FTetrisBoardState S;
+    FTetrisCore::NewGame(S, ETetrisMode::Sprint20);
+    TestEqual(TEXT("Columns"), S.Grid.Num(), 10);
+    TestEqual(TEXT("Rows"), S.Grid[0].Num(), 22);
+    TestEqual(TEXT("Initial score"), S.Score, 0);
+    TSet<int32> Types;
+    for (int32 Type : S.Bag) Types.Add(Type);
+    TestEqual(TEXT("Seven unique bag pieces"), Types.Num(), 7);
+    for (int32 Type = 1; Type <= 7; ++Type)
+    {
+        TestTrue(TEXT("Bag contains each type"), Types.Contains(Type));
+        int32 Cells = 0;
+        for (int32 R = 0; R < 4; ++R)
+            for (int32 C = 0; C < 4; ++C)
+                Cells += FTetrisCore::GetShapeVal(Type, R, C) != 0;
+        TestEqual(TEXT("Tetromino has four cells"), Cells, 4);
+    }
+    TestTrue(TEXT("Initial piece fits"), FTetrisCore::CanPlace(S, S.Cur));
+    const int32 Before = S.Cur.Type;
+    TestTrue(TEXT("First hold accepted"), FTetrisCore::DoHold(S));
+    TestEqual(TEXT("Held identity"), S.Held.Type, Before);
+    TestFalse(TEXT("Repeated hold rejected"), FTetrisCore::DoHold(S));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisFloorContract, "Tetris3D.Tests.Contracts.FloorBoundary",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisFloorContract::RunTest(const FString& Parameters)
+{
+    FTetrisBoardState S;
+    FTetrisCore::Init(S);
+    FActivePiece P;
+    P.Type = 2; P.X = 3; P.Y = TetrisConst::BoardH;
+    TestFalse(TEXT("Piece wholly below floor must be rejected (prevents infinite hard-drop/ghost loops)"),
+        FTetrisCore::CanPlace(S, P));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisZeroScoreContract, "Tetris3D.Tests.Contracts.ZeroLineScore",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisZeroScoreContract::RunTest(const FString& Parameters)
+{
+    FTetrisBoardState S;
+    FTetrisCore::Init(S);
+    int32 Combo = -1; bool B2B = false;
+    TestEqual(TEXT("No line clear earns no clear points"), FTetrisCore::ScoreForClear(S, 0, false, Combo, B2B), 0);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisRotationContract, "Tetris3D.Tests.Contracts.RotationGeometry",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisRotationContract::RunTest(const FString& Parameters)
+{
+    FTetrisBoardState S;
+    FTetrisCore::Init(S);
+    S.Cur.Type = 1; S.Cur.IsI = true; S.Cur.X = 3; S.Cur.Y = 4;
+    TestTrue(TEXT("Rotate in empty board"), FTetrisCore::TryRotate(S, 1));
+    TArray<TPair<int32,int32>> Cells;
+    FTetrisCore::FillCells(S, S.Cur, Cells, true);
+    TSet<int32> Rows;
+    for (const auto& Cell : Cells) Rows.Add(Cell.Value);
+    TestEqual(TEXT("Rotated I spans four rows"), Rows.Num(), 4);
+    return true;
+}
+#endif
