@@ -389,6 +389,10 @@ void ATetrisHUD::DrawHUD()
         Canvas->DrawItem(Backdrop);
         DrawText(ReplayToast, Canvas->SizeX * 0.02f, Canvas->SizeY * 0.925f, 0.8f, FLinearColor::White);
     }
+    else if (FPlatformTime::Seconds() >= ReplayToastUntil)
+    {
+        ReplayToast.Reset();
+    }
 }
 
 void ATetrisHUD::HandleMouseClick()
