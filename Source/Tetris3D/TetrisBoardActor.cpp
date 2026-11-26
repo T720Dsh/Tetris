@@ -492,15 +492,11 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
     {
         if (PC->IsInputKeyDown(EKeys::LeftMouseButton))
         {
-            FVector2D MouseDelta;
-        float DX = 0.f, DY = 0.f;
-        PC->GetInputMouseDelta(DX, DY);
-        if (DX != 0.f || DY != 0.f)
-        {
-            AddCameraRotation(-DY * 0.006f, -DX * 0.006f);
-        }
+            float DX = 0.f, DY = 0.f;
+            PC->GetInputMouseDelta(DX, DY);
+            if (DX != 0.f || DY != 0.f)
             {
-                AddCameraRotation(-MouseDelta.Y * 0.006f, -MouseDelta.X * 0.006f);
+                AddCameraRotation(-DY * 0.006f, -DX * 0.006f);
             }
         }
         // wheel zoom

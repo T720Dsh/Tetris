@@ -10,4 +10,6 @@ Subsequent Cook/package verification on source a9fb60f succeeded: Saved/Logs/T6_
 
 Reproduce with RunUAT.bat BuildCookRun -project=D:/tetris3d_repo/Tetris3D.uproject -noP4 -platform=Win64 -clientconfig=Shipping -ubtargs=-MaxParallelActions=4 -cook -build -stage -pak -archive -archivedirectory=D:/tetris3d_repo/PackedT6-a9fb60f (use a fresh directory; do not overwrite). TEMP/TMP and local DDC were process-local on D; proxy bypass applied only to build process.
 
+A short launch probe started the archive launcher for 8 seconds: process stayed alive but MainWindowHandle=0; it was then stopped by this task. No remaining Tetris3D process was found. This is inconclusive (launcher survival is not proof of rendered startup); it is NOT a PASS for standalone rendering. No screenshot was inspected.
+
 Standalone rendered startup, picker interaction, seven-mode gameplay and visual acceptance are NOT verified by this package. No Release or push performed. Shipping lacks a reliable automated exit/acceptance driver; simply killing it after a delay would not prove a successful startup. Do not describe this archive as ready for sale.

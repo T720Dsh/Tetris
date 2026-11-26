@@ -31,7 +31,7 @@ void ATetrisHUD::Tick(float DeltaSeconds)
     if (!GM)
     {
         GM = Cast<ATetrisGameMode>(UGameplayStatics::GetGameMode(this));
-        if (GM) GM->State = ETetrisState::Menu;
+        // Resolving the HUD reference must not overwrite GameMode-owned match state.
     }
     if (!GM) return;
     if (GM->State == ETetrisState::Menu)
