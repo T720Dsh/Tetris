@@ -2,6 +2,9 @@
 #include "TetrisBoardActor.h"
 #include "TetrisGameMode.h"
 #include "TetrisCore.h"
+#include "TetrisBlockGeometry.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Components/InputComponent.h"
@@ -390,6 +393,33 @@ void ATetrisBoardActor::RebuildMesh()
         for (int32 id : I2) I.Add(B + id);
     }
 
+    // Opt-in development preview only: never changes Shipping/default presentation.
+    bool bBevelPreview = false;
+#if !UE_BUILD_SHIPPING
+    bBevelPreview = FParse::Param(FCommandLine::Get(), TEXT("BevelPreview"));
+#endif
+    TArray<FVector> Normals;
+    TArray<FVector2D> UVs;
+    if (bBevelPreview)
+    {
+        Normals.Init(FVector(0,-1,0), V.Num());
+        UVs.Init(FVector2D::ZeroVector, V.Num());
+    }
+    auto AddBlock = [&](const FVector& Position, float Size, const FLinearColor& Color)
+    {
+        if (!bBevelPreview) { AddCube(V, I, C, Position, Size, Color); return; }
+        // Cache normalized topology; ghost and active blocks share shape, not collision.
+        static const auto Beveled = TetrisBlockGeometry::Build(1.f, .06f);
+        const int32 Base = V.Num();
+        for (int32 Index = 0; Index < Beveled.Positions.Num(); ++Index)
+        {
+            V.Add(Position + Beveled.Positions[Index] * Size);
+            C.Add(Color);
+            Normals.Add(Beveled.Normals[Index]);
+            UVs.Add(Beveled.UVs[Index]);
+        }
+        for (int32 Index : Beveled.Indices) I.Add(Base + Index);
+    };
     // locked blocks
     const FLinearColor* Pal = TetrisConst::SKIN_COLORS[(int32)GM->Skin];
     if (S.Grid.Num() >= TetrisConst::BoardW && S.Grid.Num() > 0 && S.Grid[0].Num() >= TetrisConst::BoardH) {
@@ -404,7 +434,7 @@ void ATetrisBoardActor::RebuildMesh()
             FVector P(X, 0.f, Z);
             FLinearColor Col = Pal[T];
             Col.A = 1.f;
-            AddCube(V, I, C, P, SZ, Col);
+            AddBlock(P, SZ, Col);
         }
     }
     }
@@ -421,7 +451,7 @@ void ATetrisBoardActor::RebuildMesh()
             float Z = (9.5f - Cell.Value);
             FLinearColor Col = Pal[S.Cur.Type];
             Col.A = 1.f;
-            AddCube(V, I, C, FVector(X, 0.f, Z), SZ, Col);
+            AddBlock(FVector(X, 0.f, Z), SZ, Col);
         }
         // ghost
         if (GM->bShowGhost)
@@ -439,12 +469,12 @@ void ATetrisBoardActor::RebuildMesh()
                 FLinearColor Col = Pal[S.Cur.Type];
                 Col.R *= 0.25f; Col.G *= 0.25f; Col.B *= 0.25f;
                 Col.A = 0.6f;
-                AddCube(V, I, C, FVector(X, 0.f, Z), SZ * 0.92f, Col);
+                AddBlock(FVector(X, 0.f, Z), SZ * 0.92f, Col);
             }
         }
     }
 
-    BoardMesh->CreateMeshSection(0, V, I, TArray<FVector>(), TArray<FVector2D>(), ToColor8(C), TArray<FProcMeshTangent>(), false);
+    BoardMesh->CreateMeshSection(0, V, I, Normals, UVs, ToColor8(C), TArray<FProcMeshTangent>(), false);
     bRenderDirty = false;
 }
 
