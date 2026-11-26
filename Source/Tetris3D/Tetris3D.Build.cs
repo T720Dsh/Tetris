@@ -24,9 +24,9 @@ public class Tetris3D : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[] {
             "ImageWrapper"
         });
-        if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+        if (Target.Platform == UnrealTargetPlatform.Win64)
         {
-            PrivateDependencyModuleNames.Add("DesktopPlatform");
+            PublicSystemLibraries.Add("Comdlg32.lib");
         }
     }
 }

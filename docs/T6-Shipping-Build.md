@@ -2,7 +2,7 @@
 
 Base commit: 1a6f8ca. Game Development build succeeded (Saved/Logs/T6_Development_build.log). Initial Shipping build failed with missing DesktopPlatform precompiled manifest and non-redistributable module warning (Saved/Logs/T6_Shipping_build.log, exit 6).
 
-Project-only fix: DesktopPlatform dependency and includes/calls are excluded for Shipping. Development retains the existing picker. Shipping currently has no in-game custom-background picker; a saved settings.ini path remains available. This is a temporary functional gap, not a completed release feature. The existing button must receive a proper runtime picker before commercial release. No engine build rules or global settings were changed.
+Initial project-only workaround excluded DesktopPlatform only for Shipping. That temporary workaround is superseded:  Shipping now uses a project runtime Windows common-dialog picker (Comdlg32) for PNG/JPG/JPEG/BMP; Development and Shipping no longer depend on the non-redistributable DesktopPlatform module. The picker validates extension and file existence before saving/applying. This is compile/test verified; actual interactive picker usability and visual acceptance remain untested. No engine build rules or global settings were changed.
 
 Fixed Shipping build: Saved/Logs/T6_Shipping_fixed_build.log, Result: Succeeded, exit 0, 59.15 seconds. Command: bundled dotnet + UnrealBuildTool.dll Tetris3D Win64 Shipping -Project=D:/tetris3d_repo/Tetris3D.uproject -MaxParallelActions=4 -NoUBA. TEMP/TMP were process-local D:/ue-temp.
 
@@ -12,4 +12,4 @@ Reproduce with RunUAT.bat BuildCookRun -project=D:/tetris3d_repo/Tetris3D.uproje
 
 A short launch probe started the archive launcher for 8 seconds: process stayed alive but MainWindowHandle=0; it was then stopped by this task. No remaining Tetris3D process was found. This is inconclusive (launcher survival is not proof of rendered startup); it is NOT a PASS for standalone rendering. No screenshot was inspected.
 
-Standalone rendered startup, picker interaction, seven-mode gameplay and visual acceptance are NOT verified by this package. No Release or push performed. Shipping lacks a reliable automated exit/acceptance driver; simply killing it after a delay would not prove a successful startup. Do not describe this archive as ready for sale.
+The earlier PackedT6-a9fb60f archive predates the runtime picker; rebuild a fresh archive before claiming the picker is packaged. T6_picker_Tetris3DEditor_build.log and T6_picker_Tetris3D_build.log both succeeded; T6_picker_tests.log has 25 project tests Success and exit 0. The dialog itself was not opened during automation. Standalone rendered startup, picker interaction, seven-mode gameplay and visual acceptance are NOT verified by this package. No Release or push performed. Shipping lacks a reliable automated exit/acceptance driver; simply killing it after a delay would not prove a successful startup. Do not describe this archive as ready for sale.

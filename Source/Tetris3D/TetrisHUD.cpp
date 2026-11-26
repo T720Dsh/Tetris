@@ -15,10 +15,7 @@
 #include "HAL/PlatformFileManager.h"
 #include "IImageWrapper.h"
 #include "ImageUtils.h"
-#if !UE_BUILD_SHIPPING
-#include "DesktopPlatformModule.h"
-#include "IDesktopPlatform.h"
-#endif
+#include "TetrisBackgroundPicker.h"
 
 ATetrisHUD::ATetrisHUD()
 {
@@ -387,23 +384,13 @@ void ATetrisHUD::HandleMouseClick()
                 else if (B.Tag == TEXT("keys")) { SettingCursor = 0; }
                 else if (B.Tag == TEXT("bg"))
                 {
-#if !UE_BUILD_SHIPPING
-                    IDesktopPlatform* DP = FDesktopPlatformModule::Get();
-                    if (DP)
+                    FString Selected;
+                    if (TetrisBackgroundPicker::SelectImage(Selected))
                     {
-                        TArray<FString> OutFiles;
-                        bool bOk = DP->OpenFileDialog(nullptr, TEXT("选择背景图片"), TEXT(""), TEXT(""),
-                            TEXT("图片文件 (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp"), EFileDialogFlags::None, OutFiles);
-                        if (bOk && OutFiles.Num() > 0)
-                        {
-                            GM->CustomBackgroundPath = OutFiles[0];
-                            GM->SaveSettings();
-                            if (GM->BoardActor) GM->BoardActor->ApplyCustomBackground(OutFiles[0]);
-                        }
+                        GM->CustomBackgroundPath = Selected;
+                        GM->SaveSettings();
+                        if (GM->BoardActor) GM->BoardActor->ApplyCustomBackground(Selected);
                     }
-#else
-                    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Yellow, TEXT("Custom background picker unavailable in Shipping; configure settings.ini"));
-#endif
                 }
                 else if (B.Tag == TEXT("back")) { bInSettings = false; GM->SaveSettings(); }
             }
