@@ -99,6 +99,7 @@ protected:
     bool bResultPending = false;
 #if !UE_BUILD_SHIPPING
     bool bStartupSmoke = false;
+    bool bStartupSmokeSession = false; // stays true through asynchronous screenshot/exit
     double StartupSmokeDeadline = 0.0;
     int32 StartupSmokeFrames = 0;
 #endif

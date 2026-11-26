@@ -116,7 +116,7 @@ void ATetrisGameMode::LoadSettings()
 void ATetrisGameMode::SaveSettings()
 {
 #if !UE_BUILD_SHIPPING
-    if (bStartupSmoke) return;
+    if (bStartupSmokeSession) return;
 #endif
     DasTime = FMath::Clamp(DasTime, 0, 1000);
     ArrTime = FMath::Clamp(ArrTime, 0, 1000);
@@ -139,7 +139,7 @@ void ATetrisGameMode::SaveSettings()
 void ATetrisGameMode::SaveRecords()
 {
 #if !UE_BUILD_SHIPPING
-    if (bStartupSmoke) return;
+    if (bStartupSmokeSession) return;
 #endif
     FString Rc;
     for (int32 M = 0; M < (int32)ETetrisMode::Count; ++M)
@@ -152,6 +152,9 @@ void ATetrisGameMode::SaveRecords()
 void ATetrisGameMode::BeginPlay()
 {
     Super::BeginPlay();
+#if !UE_BUILD_SHIPPING
+    bStartupSmokeSession = FParse::Param(FCommandLine::Get(), TEXT("StartupSmoke"));
+#endif
     LoadSettings();
     State = ETetrisState::Menu;
 
@@ -178,7 +181,7 @@ void ATetrisGameMode::BeginPlay()
 
     // Opt-in Development startup probe, never a seven-mode completion test.
 #if !UE_BUILD_SHIPPING
-    bStartupSmoke = FParse::Param(FCommandLine::Get(), TEXT("StartupSmoke"));
+    bStartupSmoke = bStartupSmokeSession;
     if (bStartupSmoke)
     {
         bSoundOn = false;
@@ -225,6 +228,10 @@ void ATetrisGameMode::Tick(float DeltaSeconds)
             });
         }
     }
+#endif
+    // Keep the last rendered state stable during the screenshot/exit wait.
+#if !UE_BUILD_SHIPPING
+    if (bStartupSmokeSession && !bStartupSmoke) return;
 #endif
     if (State == ETetrisState::Playing)
     {
@@ -291,6 +298,9 @@ bool ATetrisGameMode::ExecuteSimulationCommand(const TetrisReplay::FCommand& Com
 
 bool ATetrisGameMode::SaveCurrentReplay(FString& OutPath)
 {
+#if !UE_BUILD_SHIPPING
+    if (bStartupSmokeSession) return false;
+#endif
     TetrisReplay::FRecording Recording;
     if (!ReplayRecorder.CopyRecording(Recording) || Recording.Commands.IsEmpty()) return false;
     if (Recording.Commands.Num() == LastReplaySnapshotCommands && !LastReplaySnapshotPath.IsEmpty())
