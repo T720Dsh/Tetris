@@ -33,7 +33,7 @@ namespace TetrisReplay
         return true;
     }
 
-    inline bool Play(const FRecording& R, FTetrisBoardState& Out)
+    inline bool Validate(const FRecording& R)
     {
         // Validate the whole recording before touching output; bounded work per recording.
         if (R.Version != 1 || static_cast<int32>(R.Mode) >= static_cast<int32>(ETetrisMode::Count) || R.Commands.Num() > 100000) return false;
@@ -46,6 +46,12 @@ namespace TetrisReplay
             Total += C.Seconds;
             if (Total > 3600.0) return false;
         }
+        return true;
+    }
+
+    inline bool Play(const FRecording& R, FTetrisBoardState& Out)
+    {
+        if (!Validate(R)) return false;
         FTetrisBoardState Result;
         FTetrisCore::NewGame(Result,R.Mode,R.Seed);
         for (const auto& C : R.Commands) Apply(Result,C);
