@@ -1,5 +1,7 @@
 # 原创陶瓷候选 UE 导入与独立图验证
 
+更正（V2）：严格上游验证发现V1的Multiply缺少VertexColor输入，先前仅检查输出端口的PASS不足以证明完整接线。失败日志T3_ceramic_dependencies.log保留。已保留V1、另建V2，VertexColor使用默认输出连接；T3_ceramic_v2_verify.log退出0，完整上游验证PASS。开发预览改为V2；此前V1真实启动不代表V2视觉通过。
+
 三张生成贴图和一个候选材质保存在本机 Content/ArtCandidates/CeramicV1，默认场景不变，二进制未纳入提交。脚本保留在SourceArt，可重复生成到不存在的候选目标；已有目标拒绝覆盖。
 
 首次引擎运行在保存前因脚本all(connections)检查失败，日志T3_ceramic_import.log保留；当时glob确认没有候选资产落盘。不能把失败原因确定为API返回void：引擎头声明返回bool。随后取消返回值汇总，完成导入，并用独立只读脚本重新加载实际保存材质，确认BaseColor Multiply、Normal RGB及AO/Roughness/Metallic分别R/G/B，颜色空间和压缩设置符合候选设计。首次连接返回不一致原因仍待调查，不作为最终接线证据。

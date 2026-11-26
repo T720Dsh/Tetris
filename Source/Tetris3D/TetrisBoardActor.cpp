@@ -779,7 +779,7 @@ void ATetrisBoardActor::ApplyMatStyle()
         {
             if (!CeramicPreviewMaterial)
                 CeramicPreviewMaterial = LoadObject<UMaterialInterface>(nullptr,
-                    TEXT("/Game/ArtCandidates/CeramicV1/M_CeramicCandidate.M_CeramicCandidate"));
+                    TEXT("/Game/ArtCandidates/CeramicV2/M_CeramicCandidate.M_CeramicCandidate"));
             if (CeramicPreviewMaterial)
             {
                 BoardMaterial = CeramicPreviewMaterial;

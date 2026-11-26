@@ -4,7 +4,7 @@ import unreal
 
 root = Path(unreal.Paths.project_dir()).resolve()
 source = root / "Saved/ArtCandidates/Ceramic-v1"
-target = "/Game/ArtCandidates/CeramicV1"
+target = "/Game/ArtCandidates/CeramicV2"
 eal = unreal.EditorAssetLibrary
 names = ["T_Ceramic_BaseColor", "T_Ceramic_Normal", "T_Ceramic_ORM", "M_CeramicCandidate"]
 if any(eal.does_asset_exist(target + "/" + name) for name in names):
@@ -46,7 +46,8 @@ for index, kind in enumerate(("BaseColor", "Normal", "ORM")):
 vertex = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -600, -150)
 multiply = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -250, 0)
 mel.connect_material_expressions(samples["BaseColor"], "RGB", multiply, "A")
-mel.connect_material_expressions(vertex, "RGB", multiply, "B")
+if not mel.connect_material_expressions(vertex, "", multiply, "B"):
+    raise RuntimeError("Vertex color default output connection failed")
 mel.connect_material_property(multiply, "", unreal.MaterialProperty.MP_BASE_COLOR)
 mel.connect_material_property(samples["Normal"], "RGB", unreal.MaterialProperty.MP_NORMAL)
 mel.connect_material_property(samples["ORM"], "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
