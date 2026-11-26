@@ -4,6 +4,7 @@
 #include "TetrisReplayStorage.h"
 #include "Misc/Paths.h"
 #include "Engine/World.h"
+#include "Misc/FileHelper.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisExplicitReplaySave,
     "Tetris3D.Tests.Replay.ExplicitProductionSnapshotSave",
@@ -36,6 +37,16 @@ bool FTetrisExplicitReplaySave::RunTest(const FString&)
         TestTrue(TEXT("Save leaves live grid intact"), GM->Board.Grid == Before.Grid);
         TestEqual(TEXT("Save leaves clock intact"), GM->Board.Elapsed, Before.Elapsed);
         TestEqual(TEXT("Save leaves random state intact"), GM->Board.Random.GetCurrentSeed(), Before.Random.GetCurrentSeed());
+        // Mutate only this test-created file to simulate external corruption.
+        const TArray<uint8> CorruptBytes = {1, 2, 3};
+        TestTrue(TEXT("Synthetic corruption fixture written"), FFileHelper::SaveArrayToFile(CorruptBytes, *First));
+        TestTrue(TEXT("Corrupted cache republished safely"), GM->SaveCurrentReplay(Path));
+        TestNotEqual(TEXT("Corrupt file never overwritten"), Path, First);
+        TArray<uint8> StillCorrupt;
+        FFileHelper::LoadFileToArray(StillCorrupt, *First);
+        TestTrue(TEXT("Original synthetic corrupt bytes preserved"), StillCorrupt == CorruptBytes);
+        TestTrue(TEXT("Replacement is valid"), TetrisReplayStorage::Load(FPaths::GetCleanFilename(Path), Loaded));
+        TestEqual(TEXT("Replacement retains command count"), Loaded.Commands.Num(), 1);
         GM->State = ETetrisState::Playing;
         GM->ExecuteSimulationCommand({TetrisReplay::EAction::Right, 0.f});
         TestTrue(TEXT("Changed snapshot publishes"), GM->SaveCurrentReplay(Path));

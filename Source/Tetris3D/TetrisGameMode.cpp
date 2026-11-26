@@ -2,6 +2,7 @@
 #include "TetrisGameMode.h"
 #include "TetrisModeRules.h"
 #include "TetrisReplayStorage.h"
+#include "TetrisReplayCodec.h"
 #include "TetrisSettingsValidation.h"
 #include "TetrisBoardActor.h"
 #include "TetrisHUD.h"
@@ -247,8 +248,17 @@ bool ATetrisGameMode::SaveCurrentReplay(FString& OutPath)
     if (!ReplayRecorder.CopyRecording(Recording) || Recording.Commands.IsEmpty()) return false;
     if (Recording.Commands.Num() == LastReplaySnapshotCommands && !LastReplaySnapshotPath.IsEmpty())
     {
-        OutPath = LastReplaySnapshotPath;
-        return true;
+        // A user may move or alter the saved file between requests. Reuse only
+        // a valid on-disk recording with identical content; never overwrite it.
+        TetrisReplay::FRecording Cached;
+        TArray<uint8> ExpectedBytes, CachedBytes;
+        if (TetrisReplayStorage::Load(FPaths::GetCleanFilename(LastReplaySnapshotPath), Cached) &&
+            TetrisReplayCodec::Encode(Recording, ExpectedBytes) &&
+            TetrisReplayCodec::Encode(Cached, CachedBytes) && ExpectedBytes == CachedBytes)
+        {
+            OutPath = LastReplaySnapshotPath;
+            return true;
+        }
     }
     FString Published;
     if (!TetrisReplayStorage::SaveNew(Recording, Published)) return false;
