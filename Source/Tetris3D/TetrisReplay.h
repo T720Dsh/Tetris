@@ -36,7 +36,7 @@ namespace TetrisReplay
     inline bool Validate(const FRecording& R)
     {
         // Validate the whole recording before touching output; bounded work per recording.
-        if (R.Version != 1 || static_cast<int32>(R.Mode) >= static_cast<int32>(ETetrisMode::Count) || R.Commands.Num() > 100000) return false;
+        if (R.Version != 1 || static_cast<int32>(R.Mode) < 0 || static_cast<int32>(R.Mode) >= static_cast<int32>(ETetrisMode::Count) || R.Commands.Num() > 100000) return false;
         double Total = 0.0;
         for (const auto& C : R.Commands)
         {
