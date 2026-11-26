@@ -10,4 +10,6 @@ namespace TetrisReplayStorage
     bool Load(const FString& FileName, TetrisReplay::FRecording& Out);
     // Returns sorted, bounded immutable filenames only; no file mutation.
     int32 List(TArray<FString>& OutFileNames, int32 MaxEntries = 32);
+    struct FMetadata { FString FileName; int32 Bytes = 0; ETetrisMode Mode = ETetrisMode::Sprint20; float Duration = 0.f; int32 Commands = 0; };
+    int32 ListMetadata(TArray<FMetadata>& Out, int32 MaxEntries = 32);
 }

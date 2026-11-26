@@ -6,6 +6,9 @@ bool FTetrisReplayList::RunTest(const FString&)
 {
  TArray<FString> Names; TestEqual(TEXT("Empty or bounded list is safe"),TetrisReplayStorage::List(Names,0),0); TestTrue(TEXT("List output empty"),Names.IsEmpty());
  TestEqual(TEXT("Negative bound clamps empty"),TetrisReplayStorage::List(Names,-1),0);
+ TArray<TetrisReplayStorage::FMetadata> Metadata;
+ TestEqual(TEXT("Metadata bounded list safe"),TetrisReplayStorage::ListMetadata(Metadata,0),0);
+ TestTrue(TEXT("Metadata output empty"),Metadata.IsEmpty());
  return true;
 }
 #endif

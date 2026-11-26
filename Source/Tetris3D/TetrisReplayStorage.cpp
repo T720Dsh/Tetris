@@ -49,6 +49,24 @@ namespace TetrisReplayStorage
         return OutFileNames.Num();
     }
 
+    int32 ListMetadata(TArray<FMetadata>& Out, int32 MaxEntries)
+    {
+        Out.Reset();
+        TArray<FString> Names;
+        List(Names, MaxEntries);
+        for (const FString& Name : Names)
+        {
+            TetrisReplay::FRecording Recording;
+            if (!Load(Name, Recording)) continue;
+            FMetadata& Meta = Out.AddDefaulted_GetRef();
+            Meta.FileName = Name; Meta.Mode = Recording.Mode;
+            for (const TetrisReplay::FCommand& Command : Recording.Commands) Meta.Duration += Command.Seconds;
+            Meta.Commands = Recording.Commands.Num();
+            Meta.Bytes = static_cast<int32>(IFileManager::Get().FileSize(*(Directory() / Name)));
+        }
+        return Out.Num();
+    }
+
     bool Load(const FString& FileName, TetrisReplay::FRecording& Out)
     {
         // Only GUID.tpr names produced by SaveNew are accepted. No separators/dots traversal.
