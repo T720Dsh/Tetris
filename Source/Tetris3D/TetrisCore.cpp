@@ -1,6 +1,38 @@
 // TETRIS 3D RUSH - core logic implementation (ported from Godot 1.3 remake)
 #include "TetrisCore.h"
 
+namespace
+{
+    constexpr float LockDelay = 0.5f;
+    constexpr int32 MaxLockResets = 15;
+    constexpr int32 MaxTickEvents = 512;
+
+    bool IsGrounded(const FTetrisBoardState& S)
+    {
+        if (!FTetrisCore::CanPlace(S, S.Cur)) return false;
+        FActivePiece Below = S.Cur;
+        ++Below.Y;
+        return !FTetrisCore::CanPlace(S, Below);
+    }
+
+    void ResetPieceTiming(FTetrisBoardState& S)
+    {
+        S.LastFall = 0.f;
+        S.LockTimer = 0.f;
+        S.LockResets = 0;
+    }
+
+    void ResetGroundedAction(FTetrisBoardState& S, bool bWasGrounded)
+    {
+        if (bWasGrounded && S.LockResets < MaxLockResets)
+        {
+            S.LockTimer = 0.f;
+            ++S.LockResets;
+        }
+        // Leaving the floor pauses the timer, but never replenishes the per-piece budget.
+    }
+}
+
 static const int32* ShapePtr(int32 Type)
 {
     switch (Type)
@@ -54,7 +86,9 @@ void FTetrisCore::Init(FTetrisBoardState& S)
     S.Held.Type = 0; S.HoldCount = 0;
     S.Cur.Type = 0; S.Next.Type = 0;
     S.LastClear = 0; S.bLastTSpin = false; S.LastCombo = -1; S.bLastB2B = false;
-    S.LastPPS = 0; S.LastFall = 0.f;
+    S.LastPPS = 0;
+    ResetPieceTiming(S);
+    S.PendingTickTime = 0.0;
 }
 
 void FTetrisCore::NewGame(FTetrisBoardState& S, ETetrisMode Mode)
@@ -108,6 +142,7 @@ bool FTetrisCore::TrySpawn(FTetrisBoardState& S, const FActivePiece& P)
     if (CanPlace(S, Q))
     {
         S.Cur = Q;
+        ResetPieceTiming(S);
         return true;
     }
     return false;
@@ -117,7 +152,13 @@ bool FTetrisCore::TryMove(FTetrisBoardState& S, int32 Dx, int32 Dy)
 {
     FActivePiece Q = S.Cur;
     Q.X += Dx; Q.Y += Dy;
-    if (CanPlace(S, Q)) { S.Cur = Q; return true; }
+    if (CanPlace(S, Q))
+    {
+        const bool bReset = Dx != 0 && Dy == 0 && IsGrounded(S);
+        S.Cur = Q;
+        ResetGroundedAction(S, bReset);
+        return true;
+    }
     return false;
 }
 
@@ -149,6 +190,7 @@ bool FTetrisCore::TryRotate(FTetrisBoardState& S, int32 Dir)
     if (Dir != -1 && Dir != 1 && Dir != 2) return false;
     if (S.Cur.Type == 2) return true; // O piece remains invariant
 
+    const bool bWasGrounded = IsGrounded(S);
     const int32 FromRot = ((S.Cur.Rot % 4) + 4) % 4;
     const int32 NewRot = (FromRot + Dir + 4) % 4;
     const bool bClockwise = NewRot == (FromRot + 1) % 4;
@@ -176,6 +218,7 @@ bool FTetrisCore::TryRotate(FTetrisBoardState& S, int32 Dir)
         if (CanPlace(S, Q))
         {
             S.Cur = Q;
+            ResetGroundedAction(S, bWasGrounded);
             return true;
         }
     }
@@ -211,6 +254,7 @@ bool FTetrisCore::IsTSpin(const FTetrisBoardState& S, const FActivePiece& P)
 
 void FTetrisCore::Lock(FTetrisBoardState& S)
 {
+    ResetPieceTiming(S);
     // Reject invalid states before any grid write.
     if (!CanPlace(S, S.Cur)) { S.bGameOver = true; return; }
     for (int32 r = 0; r < 4; ++r)
@@ -314,6 +358,7 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
 {
     if (S.bHeldUsed || S.Cur.Type == 0) return false;
     S.bHeldUsed = true;
+    ResetPieceTiming(S);
     S.HoldCount++;
     int32 T = S.Cur.Type;
     if (S.Held.Type == 0)
@@ -354,19 +399,37 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
 
 void FTetrisCore::Tick(FTetrisBoardState& S, float Delta)
 {
-    if (S.bGameOver) return;
-    S.Elapsed += Delta;
-    float Speed = GravitySpeed(S.Level);
-    S.LastFall += Delta;
-    float Interval = 1.0f / Speed;
-    if (S.LastFall >= Interval)
+    if (S.bGameOver || !FMath::IsFinite(Delta) || Delta < 0.f) return;
+    S.PendingTickTime += static_cast<double>(Delta);
+    // Event-driven integration: a fall consumes only time up to that fall; only
+    // the remainder after landing counts toward lock. At most 512 events per call.
+    // Extreme finite deltas remain queued (including across Lock/spawn) and drain
+    // on later valid ticks, even Tick(0). Elapsed is simulated, not queued time.
+    for (int32 Event = 0; Event < MaxTickEvents && S.PendingTickTime > 0.0; ++Event)
     {
-        S.LastFall = FMath::Fmod(S.LastFall, Interval);
-        if (!TryMove(S, 0, 1))
+        if (S.bGameOver || !CanPlace(S, S.Cur)) break;
+        const bool bGrounded = IsGrounded(S);
+        const float Interval = 1.f / GravitySpeed(S.Level);
+        const double UntilEvent = bGrounded
+            ? FMath::Max(0.0, static_cast<double>(LockDelay) - S.LockTimer)
+            : FMath::Max(0.0, static_cast<double>(Interval) - S.LastFall);
+        const double Step = FMath::Min(S.PendingTickTime, UntilEvent);
+        S.PendingTickTime -= Step;
+        S.Elapsed += static_cast<float>(Step);
+        if (bGrounded) S.LockTimer += static_cast<float>(Step);
+        else S.LastFall += static_cast<float>(Step);
+        if (Step < UntilEvent) break;
+        if (bGrounded)
         {
-            // soft lock
+            Lock(S);
+        }
+        else
+        {
+            S.LastFall = 0.f;
+            TryMove(S, 0, 1);
         }
     }
+    if (S.bGameOver) S.PendingTickTime = 0.0;
 }
 
 float FTetrisCore::GravitySpeed(int32 Level)

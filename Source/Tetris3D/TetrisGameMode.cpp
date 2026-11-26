@@ -175,7 +175,13 @@ void ATetrisGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (State == ETetrisState::Playing)
     {
+        const int32 PiecesBeforeTick = Board.Pieces;
         FTetrisCore::Tick(Board, DeltaSeconds);
+        if (Board.Pieces != PiecesBeforeTick)
+        {
+            PlaySfx(TEXT("lock"));
+            if (Board.LastClear > 0) PlaySfx(TEXT("clear"));
+        }
         UpdateState();
         if (BoardActor) BoardActor->RequestRender();
     }

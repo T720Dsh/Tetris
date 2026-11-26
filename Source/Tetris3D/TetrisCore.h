@@ -51,6 +51,10 @@ struct FTetrisBoardState
     bool bLastB2B = false;
     int32 LastPPS = 0;
     float LastFall = 0.f;
+    float LockTimer = 0.f;
+    int32 LockResets = 0;
+    // Unsimulated time after the per-Tick event budget; never discarded on piece changes.
+    double PendingTickTime = 0.0;
 };
 
 class FTetrisCore

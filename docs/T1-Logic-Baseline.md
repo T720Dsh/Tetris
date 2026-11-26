@@ -64,4 +64,10 @@ SevenModeBoundaries覆盖七模式门槛前一行/正好达标、只有Blitz在1
 
 只由GameMode调用FTetrisCore::Tick推进Elapsed/LastFall；移除BoardActor重复推进重力的代码，Actor保留输入和渲染。源码grep确认LastFall累加仅剩Core一处。新增SingleGravityClock测试覆盖部分间隔、不足/完整间隔、余数保留和GameOver冻结。日志Saved/Logs/T1_clock_build.log、T1_clock_tests.log：编译通过，12/12测试成功，exit=0。
 
-本阶段没有实现锁定延迟：Core碰地仍不自动Lock，硬降仍直接Lock。下一阶段需先设计并测试grounded/lock timer/reset limit，再接入Actor输入；不要把统一时钟等同为完整手感。
+## 第八阶段：接地锁定延迟
+
+核心新增LockTimer=0.5秒、LockResets上限15、PendingTickTime和有界事件积分。空中时间只推进LastFall，落地后的实际时间才推进LockTimer；成功接地横移/实际旋转可重置计时，失败输入/O和非法方向不消耗次数；离地不补预算。spawn/hold/lock清理计时，非有限/负delta不推进，极端delta每次最多512事件且不丢排队时间。
+
+GameMode在Pieces变化时播放lock/clear反馈；Actor不重新推进时钟。新增Lock测试覆盖接地0.5秒、帧分片等价、15次预算、失败输入、离台、生命周期和非法delta。
+
+日志Saved/Logs/T2_lock_build.log、T2_lock_tests.log：编译成功，17项测试全部成功，exit=0。仍未完成玩家可调锁定参数、DAS/ARR设置界面、完整T-spin/mini、真实七模式/图形试玩。
