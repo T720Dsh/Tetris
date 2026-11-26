@@ -219,13 +219,18 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
     bool bTSpin = (NClear > 0) && IsTSpin(S, S.Cur);
     if (NClear > 0)
     {
-        for (int32 r : FullRows)
+        // Compact survivors once. Reusing original row indices after each shift
+        // incorrectly leaves a full row behind when several lines clear together.
+        int32 WriteRow = TetrisConst::BoardH - 1;
+        for (int32 ReadRow = TetrisConst::BoardH - 1; ReadRow >= 0; --ReadRow)
         {
-            for (int32 rr = r; rr > 0; --rr)
-                for (int32 c = 0; c < TetrisConst::BoardW; ++c)
-                    S.Grid[c][rr] = S.Grid[c][rr - 1];
-            for (int32 c = 0; c < TetrisConst::BoardW; ++c) S.Grid[c][0] = 0;
+            if (FullRows.Contains(ReadRow)) continue;
+            for (int32 c = 0; c < TetrisConst::BoardW; ++c)
+                S.Grid[c][WriteRow] = S.Grid[c][ReadRow];
+            --WriteRow;
         }
+        for (; WriteRow >= 0; --WriteRow)
+            for (int32 c = 0; c < TetrisConst::BoardW; ++c) S.Grid[c][WriteRow] = 0;
     }
     int32 Combo = -1;
     bool bB2B = false;

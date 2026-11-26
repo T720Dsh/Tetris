@@ -122,4 +122,27 @@ bool FTetrisGeometryAgreement::RunTest(const FString& Parameters)
     TestEqual(TEXT("Invalid lock does not count a piece"), Invalid.Pieces, 0);
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisMultiClear, "Tetris3D.Tests.Lines.AdjacentAndSeparated",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTetrisMultiClear::RunTest(const FString& Parameters)
+{
+    for (int32 Gap : {0, 2})
+    {
+        FTetrisBoardState S;
+        FTetrisCore::Init(S);
+        const int32 Lower = TetrisConst::BoardH - 1;
+        const int32 Upper = Lower - 1 - Gap;
+        for (int32 C = 0; C < TetrisConst::BoardW; ++C)
+        { S.Grid[C][Lower] = 6; S.Grid[C][Upper] = 7; }
+        S.Grid[0][Upper - 1] = 5; // survivor must move down exactly two rows
+        S.Cur.Type = 2; S.Cur.X = 3; S.Cur.Y = 3;
+        FTetrisCore::Lock(S);
+        TestEqual(TEXT("Two rows reported"), S.LastClear, 2);
+        TestEqual(TEXT("Survivor compacted by two"), S.Grid[0][Upper + 1], 5);
+        int32 Occupied = 0;
+        for (const auto& Column : S.Grid) for (int32 Cell : Column) Occupied += Cell != 0;
+        TestEqual(TEXT("Only survivor and locked O remain"), Occupied, 5);
+    }
+    return true;
+}
 #endif

@@ -35,4 +35,10 @@ UE5主线 D:/tetris3d_repo，HEAD 2cf1cb7，开工工作区干净。本轮未触
 
 最终日志Saved/Logs/T1_geometry_build.log与T1_geometry_tests.log：编译通过、6/6测试通过、TEST COMPLETE EXIT CODE=0。原三项红灯均已转绿；没有图形试玩或七模式通关证据。
 
-下一阶段补完整SRS双向踢墙与正确旋转中心、多行消除、T-spin/mini、锁定延迟和模式目标，不把6项测试当作完整T1或上市验收。
+## 第四阶段：多行压缩
+
+新增AdjacentAndSeparated覆盖相邻两行和间隔两行同时消除。旧实现6项成功、该项失败：幸存格应为5却残留7，总格数应为5却为14。红灯日志Saved/Logs/T1_lines_baseline_tests.log，exit=255。
+
+将逐行按旧索引移动替换为从底向上单次压缩：跳过FullRows，将幸存行保持顺序复制到写游标，顶部补零。修复后日志Saved/Logs/T1_lines_fixed_build.log和T1_lines_fixed_tests.log：编译通过，7/7测试成功，exit=0，无修改断言或反复空重跑。
+
+下一阶段补完整SRS双向踢墙与正确旋转中心、T-spin/mini、锁定延迟和模式目标，不把7项测试当作完整T1或上市验收。
