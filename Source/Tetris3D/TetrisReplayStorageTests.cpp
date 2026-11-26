@@ -1,0 +1,35 @@
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#include "TetrisReplayStorage.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTetrisReplayStorageRoundTrip,"Tetris3D.Tests.Replay.ImmutableStorage",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FTetrisReplayStorageRoundTrip::RunTest(const FString&)
+{
+    TetrisReplay::FRecording Recording;
+    Recording.Seed = -456;
+    Recording.Commands = {{TetrisReplay::EAction::Advance,.02f},{TetrisReplay::EAction::Hold,0.f}};
+    FString First, Second;
+    if (!TestTrue(TEXT("Publish first recording"),TetrisReplayStorage::SaveNew(Recording,First))) return false;
+    Recording.Seed = 123;
+    if (!TestTrue(TEXT("Publish second recording"),TetrisReplayStorage::SaveNew(Recording,Second))) return false;
+    TestNotEqual(TEXT("Never reuse a destination"),First,Second);
+    TetrisReplay::FRecording Loaded;
+    TestTrue(TEXT("First recording loads"),TetrisReplayStorage::Load(FPaths::GetCleanFilename(First),Loaded));
+    TestEqual(TEXT("Original recording not overwritten"),Loaded.Seed,-456);
+    TestEqual(TEXT("Commands preserved"),Loaded.Commands.Num(),2);
+    TestTrue(TEXT("Second recording loads"),TetrisReplayStorage::Load(FPaths::GetCleanFilename(Second),Loaded));
+    TestEqual(TEXT("Second seed"),Loaded.Seed,123);
+    TestFalse(TEXT("No pending file after successful publish"),IFileManager::Get().FileExists(*(First+TEXT(".pending"))));
+    FString Unchanged = TEXT("sentinel"); Recording.Version = 9;
+    TestFalse(TEXT("Invalid recording not written"),TetrisReplayStorage::SaveNew(Recording,Unchanged));
+    TestEqual(TEXT("Failure preserves output path"),Unchanged,FString(TEXT("sentinel")));
+    Loaded.Seed = 999;
+    for (const TCHAR* Path : {TEXT("../settings.ini"),TEXT("C:/settings.ini"),TEXT("00000000000000000000000000000000.pending"),TEXT("")})
+        TestFalse(TEXT("Invalid filename rejected"),TetrisReplayStorage::Load(Path,Loaded));
+    TestEqual(TEXT("Rejected load preserves output"),Loaded.Seed,999);
+    AddInfo(TEXT("Two uniquely named synthetic .tpr files retained under Saved/Replays; existing files untouched."));
+    return true;
+}
+#endif
