@@ -33,6 +33,8 @@ namespace TetrisReplayStorage
         return true;
     }
 
+    static bool LoadSnapshot(const FString& FileName, TetrisReplay::FRecording& Out, int32& OutBytes);
+
     int32 List(TArray<FString>& OutFileNames, int32 MaxEntries)
     {
         OutFileNames.Reset();
@@ -52,17 +54,24 @@ namespace TetrisReplayStorage
     int32 ListMetadata(TArray<FMetadata>& Out, int32 MaxEntries)
     {
         Out.Reset();
+        MaxEntries = FMath::Clamp(MaxEntries, 0, 128);
+        if (MaxEntries == 0) return 0;
         TArray<FString> Names;
-        List(Names, MaxEntries);
+        IFileManager::Get().FindFiles(Names, *(Directory() / TEXT("*.tpr")), true, false);
+        Names.Sort();
         for (const FString& Name : Names)
         {
+            if (Out.Num() >= MaxEntries) break;
             TetrisReplay::FRecording Recording;
-            if (!Load(Name, Recording)) continue;
+            int32 SnapshotBytes = 0;
+            if (!LoadSnapshot(Name, Recording, SnapshotBytes)) continue;
             FMetadata& Meta = Out.AddDefaulted_GetRef();
             Meta.FileName = Name; Meta.Mode = Recording.Mode;
-            for (const TetrisReplay::FCommand& Command : Recording.Commands) Meta.Duration += Command.Seconds;
+            double Duration = 0.0;
+            for (const TetrisReplay::FCommand& Command : Recording.Commands) Duration += Command.Seconds;
+            Meta.Duration = static_cast<float>(Duration);
             Meta.Commands = Recording.Commands.Num();
-            Meta.Bytes = static_cast<int32>(IFileManager::Get().FileSize(*(Directory() / Name)));
+            Meta.Bytes = SnapshotBytes;
         }
         return Out.Num();
     }
@@ -74,7 +83,7 @@ namespace TetrisReplayStorage
         return FMath::Min(Pending.Num(), FMath::Clamp(MaxEntries, 0, 128));
     }
 
-    bool Load(const FString& FileName, TetrisReplay::FRecording& Out)
+    static bool LoadSnapshot(const FString& FileName, TetrisReplay::FRecording& Out, int32& OutBytes)
     {
         // Only GUID.tpr names produced by SaveNew are accepted. No separators/dots traversal.
         if (FileName.Len() != 36 || !FileName.EndsWith(TEXT(".tpr"))) return false;
@@ -88,6 +97,14 @@ namespace TetrisReplayStorage
         TArray<uint8> Bytes;
         Bytes.SetNumUninitialized(static_cast<int32>(Size));
         if (!Handle->Read(Bytes.GetData(), Size)) return false;
-        return TetrisReplayCodec::Decode(Bytes, Out);
+        if (!TetrisReplayCodec::Decode(Bytes, Out)) return false;
+        OutBytes = static_cast<int32>(Size);
+        return true;
+    }
+
+    bool Load(const FString& FileName, TetrisReplay::FRecording& Out)
+    {
+        int32 Bytes = 0;
+        return LoadSnapshot(FileName, Out, Bytes);
     }
 }
