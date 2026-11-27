@@ -49,21 +49,16 @@ namespace TetrisReplay
         return true;
     }
 
-    inline bool PlayUntil(const FRecording& R, int32 InclusiveCommandCount, FTetrisBoardState& Out)
+    inline bool PlayUntil(const FRecording& R, int32 CommandCount, FTetrisBoardState& Out)
     {
-        if (!Validate(R) || InclusiveCommandCount < 0 || InclusiveCommandCount > R.Commands.Num()) return false;
+        if (!Validate(R) || CommandCount < 0 || CommandCount > R.Commands.Num()) return false;
         FTetrisBoardState Result; FTetrisCore::NewGame(Result, R.Mode, R.Seed);
-        for (int32 I=0; I<InclusiveCommandCount; ++I) Apply(Result, R.Commands[I]);
+        for (int32 I=0; I<CommandCount; ++I) Apply(Result, R.Commands[I]);
         Out = MoveTemp(Result); return true;
     }
 
     inline bool Play(const FRecording& R, FTetrisBoardState& Out)
     {
-        if (!Validate(R)) return false;
-        FTetrisBoardState Result;
-        FTetrisCore::NewGame(Result,R.Mode,R.Seed);
-        for (const auto& C : R.Commands) Apply(Result,C);
-        Out = MoveTemp(Result);
-        return true;
+        return PlayUntil(R, R.Commands.Num(), Out);
     }
 }
