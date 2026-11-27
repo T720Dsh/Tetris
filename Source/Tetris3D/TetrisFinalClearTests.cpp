@@ -33,6 +33,12 @@ bool FTetrisFinalClearSpawn::RunTest(const FString&)
    G->UpdateState();TestTrue(TEXT("Production enters Result"),G->State==ETetrisState::Result);
    TestEqual(TEXT("Fastest successful time retained"),G->BestTimes[static_cast<int32>(Mode)],42.f);
    FTetrisCore::Tick(S,1.f);TestEqual(TEXT("Terminal clock frozen"),S.Elapsed,42.f);
+   const auto Finished=S;
+   FTetrisCore::Lock(S);
+   TestTrue(TEXT("Repeated Lock cannot turn success into failure"),S.bCleared&&!S.bGameOver);
+   TestEqual(TEXT("Repeated Lock preserves score"),S.Score,Finished.Score);
+   TestEqual(TEXT("Repeated Lock preserves piece count"),S.Pieces,Finished.Pieces);
+   TestFalse(TEXT("Hold after terminal success rejected"),FTetrisCore::DoHold(S));
   }
   else TestTrue(TEXT("Endless still loses on blocked spawn"),S.bGameOver&&!S.bCleared);
  }

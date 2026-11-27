@@ -292,6 +292,7 @@ bool FTetrisCore::IsTSpin(const FTetrisBoardState& S, const FActivePiece& P)
 
 void FTetrisCore::Lock(FTetrisBoardState& S)
 {
+    if (S.bGameOver || S.bCleared) return;
     const ETetrisTSpinKind Spin = ClassifyTSpin(S, S.Cur);
     ResetRotation(S);
     ResetPieceTiming(S);
@@ -404,7 +405,7 @@ int32 FTetrisCore::ScoreForClear(FTetrisBoardState& S, int32 Lines, ETetrisTSpin
 
 bool FTetrisCore::DoHold(FTetrisBoardState& S)
 {
-    if (S.bHeldUsed || S.Cur.Type == 0) return false;
+    if (S.bGameOver || S.bCleared || S.bHeldUsed || S.Cur.Type == 0) return false;
     S.bHeldUsed = true;
     ResetRotation(S);
     ResetPieceTiming(S);
