@@ -335,6 +335,12 @@ void ATetrisBoardActor::AddCameraRotation(float YawDelta, float PitchDelta)
     UpdateCamera();
 }
 
+void ATetrisBoardActor::ApplyMouseOrbit(float DeltaX, float DeltaY)
+{
+    if (!FMath::IsFinite(DeltaX) || !FMath::IsFinite(DeltaY)) return;
+    AddCameraRotation(-DeltaX * 0.006f, -DeltaY * 0.006f);
+}
+
 void ATetrisBoardActor::ZoomCamera(float Delta)
 {
     Dist = FMath::Clamp(Dist + Delta, 8.f, 60.f);
@@ -530,20 +536,20 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
     APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
     if (PC)
     {
-        if (PC->IsInputKeyDown(EKeys::LeftMouseButton))
+        if (GM->State == ETetrisState::Playing && !bWindowUnfocused && PC->IsInputKeyDown(EKeys::RightMouseButton))
         {
             float DX = 0.f, DY = 0.f;
             PC->GetInputMouseDelta(DX, DY);
             if (DX != 0.f || DY != 0.f)
             {
-                AddCameraRotation(-DY * 0.006f, -DX * 0.006f);
+                ApplyMouseOrbit(DX, DY);
             }
         }
         // wheel zoom
         float Wheel = PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
-        if (Wheel != 0.f)
+        if (Wheel != 0.f && GM->State == ETetrisState::Playing && !bWindowUnfocused)
         {
-            ZoomCamera(-Wheel * 30.f * DeltaSeconds);
+            ZoomCamera(-Wheel * 2.f);
         }
     }
     if (GM->State == ETetrisState::Playing)
@@ -650,8 +656,8 @@ void ATetrisBoardActor::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
     }
 
     // mouse orbit: pressed via direct key, handled in Tick via mouse delta
-    PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ATetrisBoardActor::OnMouseDrag);
-    PlayerInputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ATetrisBoardActor::OnMouseRelease);
+    PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ATetrisBoardActor::OnMouseDrag);
+    PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ATetrisBoardActor::OnMouseRelease);
     PlayerInputComponent->BindKey(EKeys::M, IE_Pressed, this, &ATetrisBoardActor::CycleMatStyle);
     PlayerInputComponent->BindKey(EKeys::B, IE_Pressed, this, &ATetrisBoardActor::CycleTheme);
 }

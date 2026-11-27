@@ -207,7 +207,7 @@ void ATetrisHUD::DrawMenu()
         Y += VH * 0.085f;
     }
     DrawText(TEXT("数字1-7选模式 回车开始 操作：←→移动 ↑旋转 ↓软降 空格硬降 C暂存"), X, Y + VH * 0.03f, 0.8f, FLinearColor(0.7f, 0.75f, 0.85f));
-    DrawText(TEXT("鼠标拖拽旋转视角 滚轮缩放 Q/E视角 V复位 F正面"), X, Y + VH * 0.075f, 0.8f, FLinearColor(0.7f, 0.75f, 0.85f));
+    DrawText(TEXT("右键拖拽旋转视角 左键操作UI 滚轮缩放 Q/E视角 V复位 F正面"), X, Y + VH * 0.075f, 0.8f, FLinearColor(0.7f, 0.75f, 0.85f));
     DrawText(TEXT("ESC暂停 R重开 M材质质感 B背景主题 设置中可重绑键位"), X, Y + VH * 0.12f, 0.8f, FLinearColor(0.7f, 0.75f, 0.85f));
 
     // buttons (settings / quit)

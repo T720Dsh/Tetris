@@ -26,6 +26,7 @@ public:
 
     // camera
     void AddCameraRotation(float YawDelta, float PitchDelta);
+    void ApplyMouseOrbit(float DeltaX, float DeltaY);
     void ZoomCamera(float Delta);
     void ResetCamera();
     void FrontCamera();
