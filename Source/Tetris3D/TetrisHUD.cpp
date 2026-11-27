@@ -154,6 +154,11 @@ void ATetrisHUD::RebuildButtons()
         Q.Color = FLinearColor(0.3f, 0.12f, 0.12f);
         Buttons.Add(Q);
     }
+    else if (GM->State == ETetrisState::Paused)
+    {
+        FButton R; R.Tag=TEXT("pause_resume"); R.Label=TEXT("继续"); R.Rect=FBox2D(FVector2D(VW*.38f,VH*.60f),FVector2D(VW*.49f,VH*.66f)); R.Color=FLinearColor(.12f,.3f,.2f); Buttons.Add(R);
+        FButton M; M.Tag=TEXT("pause_menu"); M.Label=TEXT("返回菜单"); M.Rect=FBox2D(FVector2D(VW*.51f,VH*.60f),FVector2D(VW*.65f,VH*.66f)); M.Color=FLinearColor(.28f,.16f,.16f); Buttons.Add(M);
+    }
     else if (GM->State == ETetrisState::Result)
     {
         float X = VW * 0.40f;
@@ -339,6 +344,7 @@ void ATetrisHUD::DrawHUDGame()
     {
         DrawText(TEXT("已暂停"), VW * 0.5f, VH * 0.45f, 2.5f, FLinearColor(1.f, 1.f, 0.4f), true);
         DrawText(TEXT("ESC 继续  R 重开"), VW * 0.5f, VH * 0.52f, 1.0f, FLinearColor::White, true);
+        DrawPauseButtons();
     }
 }
 
@@ -406,6 +412,16 @@ void ATetrisHUD::DrawHUD()
     }
 }
 
+void ATetrisHUD::DrawPauseButtons()
+{
+    if (!Canvas) return;
+    for (const FButton& B : Buttons)
+    {
+        FCanvasTileItem Tile(B.Rect.Min, B.Rect.Max-B.Rect.Min, B.Color); Canvas->DrawItem(Tile);
+        DrawText(B.Label,B.Rect.Min.X+8.f,B.Rect.Min.Y+8.f,.8f,FLinearColor::White);
+    }
+}
+
 void ATetrisHUD::HandleMouseClick()
 {
     if (!GM) return;
@@ -451,6 +467,11 @@ void ATetrisHUD::HandleMouseClick()
                 {
                     if (APlayerController* P = GetOwningPlayerController()) P->ConsoleCommand(TEXT("quit"));
                 }
+            }
+            else if (GM->State == ETetrisState::Paused)
+            {
+                if (B.Tag==TEXT("pause_resume")) GM->TogglePause();
+                else if (B.Tag==TEXT("pause_menu")) GM->BackToMenu();
             }
             else if (GM->State == ETetrisState::Result)
             {

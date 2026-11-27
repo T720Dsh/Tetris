@@ -22,6 +22,7 @@ public:
     void HandleMouseClick();
     void HandleKey(FKey Key);
     void HandleRebindKeys();
+    void DrawPauseButtons();
     void PollMenuKeys(TFunctionRef<bool(FKey)> WasPressed);
     friend class FTetrisMenuKeyboard;
 
