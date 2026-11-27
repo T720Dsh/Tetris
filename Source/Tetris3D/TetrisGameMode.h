@@ -93,6 +93,7 @@ public:
     void PlaySfx(const FString& Name);
     void UpdateState();
 
+    friend class FTetrisFinalClearSpawn;
 protected:
     FString LastReplaySnapshotPath;
     int32 LastReplaySnapshotCommands = INDEX_NONE;

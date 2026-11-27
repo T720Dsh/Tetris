@@ -1,0 +1,7 @@
+# Final required line clear wins before next spawn
+
+Lock previously cleared/scored the final line, then spawned Next unconditionally. A blocked spawn set GameOver before GameMode could resolve the completed objective, turning a legitimate win into a loss and suppressing fastest-clear records. Lock now resolves line objectives after scoring but before consuming Next: sets Cleared, clears pending simulation time, removes active piece and returns without spawning. Core Tick and resolved replay Apply stop after Cleared. Endless retains spawn-top-out behavior.
+
+New production world test constructs a legal final single-line clear with an obstructed next O spawn for Sprint20/40/100, Marathon1500 and Cheese40. It verifies completed goal, no GameOver, unchanged bag cursor, production Result state, correct fastest time and frozen terminal clock. Endless control still loses. The fixture suppresses SaveRecords and never loads/rewrites user records. T1_final_clear_build.log succeeded; T1_final_clear_tests.log:53 Success, exit0.
+
+Compatibility: this corrects deterministic simulation semantics. Older version1 recordings that previously continued after a line objective can replay differently under current Core. No replay migration or logic-version compatibility guarantee is claimed; wire CRC/version alone is not a simulation-version contract. UI/manual seven-mode completion remains unverified.

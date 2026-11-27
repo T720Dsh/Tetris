@@ -1,6 +1,7 @@
 // TETRIS 3D RUSH - core logic implementation (ported from Godot 1.3 remake)
 #include "TetrisCore.h"
 #include "TetrisPieceQueue.h"
+#include "TetrisModeRules.h"
 
 namespace
 {
@@ -354,6 +355,14 @@ void FTetrisCore::Lock(FTetrisBoardState& S)
         if (S.Level > 20) S.Level = 20;
     }
 
+    // The final required clear ends the race; do not require another legal spawn.
+    if (TetrisModeRules::LineGoalReached(S.Mode, S.Lines))
+    {
+        S.bCleared = true;
+        S.PendingTickTime = 0.0;
+        S.Cur.Type = 0;
+        return;
+    }
     S.Cur = TetrisPieceQueue::ConsumePreview(S);
 
     if (!CanPlace(S, S.Cur)) S.bGameOver = true;
@@ -427,7 +436,7 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
 
 void FTetrisCore::Tick(FTetrisBoardState& S, float Delta)
 {
-    if (S.bGameOver || !FMath::IsFinite(Delta) || Delta < 0.f) return;
+    if (S.bGameOver || S.bCleared || !FMath::IsFinite(Delta) || Delta < 0.f) return;
     S.PendingTickTime += static_cast<double>(Delta);
     // Event-driven integration: a fall consumes only time up to that fall; only
     // the remainder after landing counts toward lock. At most 512 events per call.
@@ -435,7 +444,7 @@ void FTetrisCore::Tick(FTetrisBoardState& S, float Delta)
     // on later valid ticks, even Tick(0). Elapsed is simulated, not queued time.
     for (int32 Event = 0; Event < MaxTickEvents && S.PendingTickTime > 0.0; ++Event)
     {
-        if (S.bGameOver || !CanPlace(S, S.Cur)) break;
+        if (S.bGameOver || S.bCleared || !CanPlace(S, S.Cur)) break;
         const bool bGrounded = IsGrounded(S);
         const float Interval = 1.f / GravitySpeed(S.Level);
         const double UntilEvent = bGrounded

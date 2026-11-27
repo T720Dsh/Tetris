@@ -16,7 +16,7 @@ namespace TetrisReplay
 
     inline bool Apply(FTetrisBoardState& S, const FCommand& C)
     {
-        if (S.bGameOver) return true;
+        if (S.bGameOver || S.bCleared) return true;
         switch (C.Action)
         {
         case EAction::Advance: FTetrisCore::Tick(S, C.Seconds); break;
