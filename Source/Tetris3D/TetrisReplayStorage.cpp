@@ -39,6 +39,7 @@ namespace TetrisReplayStorage
     {
         OutFileNames.Reset();
         MaxEntries = FMath::Clamp(MaxEntries, 0, 128);
+        if (MaxEntries == 0) return 0;
         TArray<FString> Files;
         IFileManager::Get().FindFiles(Files, *(Directory() / TEXT("*.tpr")), true, false);
         Files.Sort();
@@ -78,9 +79,16 @@ namespace TetrisReplayStorage
 
     int32 CountPending(int32 MaxEntries)
     {
-        TArray<FString> Pending;
-        IFileManager::Get().FindFiles(Pending, *(Directory() / TEXT("*.tpr.pending")), true, false);
-        return FMath::Min(Pending.Num(), FMath::Clamp(MaxEntries, 0, 128));
+        MaxEntries = FMath::Clamp(MaxEntries, 0, 128);
+        if (MaxEntries == 0) return 0;
+        int32 Count = 0;
+        FPlatformFileManager::Get().GetPlatformFile().IterateDirectory(*Directory(),
+            [&](const TCHAR* Path, bool bIsDirectory)
+            {
+                if (!bIsDirectory && FString(Path).EndsWith(TEXT(".tpr.pending"), ESearchCase::IgnoreCase)) ++Count;
+                return Count < MaxEntries;
+            });
+        return Count;
     }
 
     static bool LoadSnapshot(const FString& FileName, TetrisReplay::FRecording& Out, int32& OutBytes)
