@@ -42,6 +42,16 @@ bool FTetrisFinalClearSpawn::RunTest(const FString&)
   }
   else TestTrue(TEXT("Endless still loses on blocked spawn"),S.bGameOver&&!S.bCleared);
  }
+ G->StartGame(ETetrisMode::Blitz120);G->Board.Elapsed=120.f;
+ const auto Expired=G->Board;TetrisReplay::FRecording BeforeCommands,AfterCommands;
+ G->ReplayRecorder.CopyRecording(BeforeCommands);int32 Distance=999;
+ TestFalse(TEXT("Expired production harddrop rejected"),G->ExecuteSimulationCommand({TetrisReplay::EAction::HardDrop,0.f},&Distance));
+ TestEqual(TEXT("Expired presentation distance zero"),Distance,0);
+ TestEqual(TEXT("Expired score unchanged"),G->Board.Score,Expired.Score);
+ TestEqual(TEXT("Expired piece count unchanged"),G->Board.Pieces,Expired.Pieces);
+ G->ReplayRecorder.CopyRecording(AfterCommands);
+ TestEqual(TEXT("Rejected expired input not recorded"),AfterCommands.Commands.Num(),BeforeCommands.Commands.Num());
+ G->UpdateState();TestTrue(TEXT("Blitz expiry enters Result"),G->State==ETetrisState::Result);
  W->DestroyWorld(false);return true;
 }
 #endif

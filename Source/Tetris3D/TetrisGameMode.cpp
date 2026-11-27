@@ -261,7 +261,8 @@ bool ATetrisGameMode::ExecuteSimulationCommand(const TetrisReplay::FCommand& Com
 {
     using namespace TetrisReplay;
     if (HardDropDistance) *HardDropDistance = 0;
-    if (State != ETetrisState::Playing) return false;
+    if (State != ETetrisState::Playing || Board.bGameOver || Board.bCleared ||
+        TetrisModeRules::TimeLimitReached(Board.Mode, Board.Elapsed)) return false;
 
     const FActivePiece Before = Board.Cur;
     const int32 HoldsBefore = Board.HoldCount;

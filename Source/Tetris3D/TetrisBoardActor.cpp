@@ -719,7 +719,11 @@ void ATetrisBoardActor::HardDrop()
 {
     if (!GM || GM->State != ETetrisState::Playing) return;
     int32 D = 0;
-    GM->ExecuteSimulationCommand({TetrisReplay::EAction::HardDrop, 0.f}, &D);
+    if (!GM->ExecuteSimulationCommand({TetrisReplay::EAction::HardDrop, 0.f}, &D))
+    {
+        GM->UpdateState();
+        return;
+    }
     if (D > 0) GM->PlaySfx(TEXT("drop"));
     GM->PlaySfx(TEXT("lock"));
     if (GM->Board.LastClear > 0) GM->PlaySfx(TEXT("clear"));
