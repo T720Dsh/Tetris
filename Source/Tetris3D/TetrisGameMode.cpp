@@ -346,6 +346,7 @@ bool ATetrisGameMode::ConsumeReplayStatus(FString& OutStatus)
 
 void ATetrisGameMode::StartGame(ETetrisMode M)
 {
+    LastReplayStatus.Reset();
     Mode = M;
     FTetrisCore::NewGame(Board, M);
     ReplayRecorder.Begin(M, Board.InitialSeed);
@@ -432,6 +433,7 @@ void ATetrisGameMode::TogglePause()
 void ATetrisGameMode::BackToMenu()
 {
     State = ETetrisState::Menu;
+    LastReplayStatus.Reset();
     bResultPending = false;
     FTetrisCore::Init(Board);
 }

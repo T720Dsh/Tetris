@@ -13,6 +13,12 @@ bool FTetrisReplayStatus::RunTest(const FString&)
  TestFalse(TEXT("Status consumed once"),GM->ConsumeReplayStatus(Status));
  TestTrue(TEXT("Repeated save succeeds"),GM->SaveCurrentReplay(Path)); TestTrue(TEXT("Repeated status available"),GM->ConsumeReplayStatus(Status));
  GM->ReplayRecorder.Invalidate(); TestFalse(TEXT("Invalid recording fails"),GM->SaveCurrentReplay(Path)); TestTrue(TEXT("Failure status available"),GM->ConsumeReplayStatus(Status));
+ GM->LastReplayStatus = TEXT("previous game status");
+ GM->StartGame(ETetrisMode::Sprint20);
+ TestFalse(TEXT("New game clears unconsumed status"), GM->ConsumeReplayStatus(Status));
+ GM->LastReplayStatus = TEXT("previous game status");
+ GM->BackToMenu();
+ TestFalse(TEXT("Menu clears unconsumed status"), GM->ConsumeReplayStatus(Status));
  World->DestroyWorld(false);return true;
 }
 #endif
