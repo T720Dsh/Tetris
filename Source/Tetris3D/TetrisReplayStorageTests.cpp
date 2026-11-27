@@ -15,6 +15,31 @@ bool FTetrisReplayStorageRoundTrip::RunTest(const FString&)
     Recording.Seed = 123;
     if (!TestTrue(TEXT("Publish second recording"),TetrisReplayStorage::SaveNew(Recording,Second))) return false;
     TestNotEqual(TEXT("Never reuse a destination"),First,Second);
+    TArray<FString> Listed; TestTrue(TEXT("List sees valid recordings"), TetrisReplayStorage::List(Listed, 128) >= 2);
+    TestTrue(TEXT("List returns valid names"), Listed.Num() >= 2);
+    TArray<TetrisReplayStorage::FMetadata> Metadata; TestTrue(TEXT("Metadata sees valid recordings"), TetrisReplayStorage::ListMetadata(Metadata, 128) >= 2);
+    TestTrue(TEXT("List respects requested capacity"), Listed.Num() <= 128);
+    for (int32 Index = 0; Index < Listed.Num(); ++Index)
+    {
+        TetrisReplay::FRecording Probe;
+        TestTrue(TEXT("Every listed recording loads"), TetrisReplayStorage::Load(Listed[Index], Probe));
+        if (Index > 0) TestTrue(TEXT("Filenames sorted strictly"), Listed[Index - 1] < Listed[Index]);
+    }
+    TestEqual(TEXT("Metadata count matches list"), Metadata.Num(), Listed.Num());
+    for (const auto& Meta : Metadata)
+    {
+        TetrisReplay::FRecording Probe;
+        if (!TestTrue(TEXT("Metadata recording loads"), TetrisReplayStorage::Load(Meta.FileName, Probe))) continue;
+        TestTrue(TEXT("Metadata belongs to listed file"), Listed.Contains(Meta.FileName));
+        TestTrue(TEXT("Metadata mode matches disk"), Meta.Mode == Probe.Mode);
+        TestEqual(TEXT("Metadata command count matches disk"), Meta.Commands, Probe.Commands.Num());
+        double Duration = 0.0;
+        for (const auto& Command : Probe.Commands) Duration += Command.Seconds;
+        TestTrue(TEXT("Metadata duration matches disk within float precision"),
+            FMath::Abs(static_cast<double>(Meta.Duration) - Duration) <= FMath::Max(0.001, Duration * 0.001));
+        const int64 ActualBytes = IFileManager::Get().FileSize(*(FPaths::ProjectSavedDir() / TEXT("Replays") / Meta.FileName));
+        TestEqual(TEXT("Metadata byte size matches disk"), static_cast<int64>(Meta.Bytes), ActualBytes);
+    }
     TetrisReplay::FRecording Loaded;
     TestTrue(TEXT("First recording loads"),TetrisReplayStorage::Load(FPaths::GetCleanFilename(First),Loaded));
     TestEqual(TEXT("Original recording not overwritten"),Loaded.Seed,-456);
