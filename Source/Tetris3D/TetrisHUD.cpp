@@ -12,11 +12,19 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/Font.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "HAL/PlatformFileManager.h"
 #include "IImageWrapper.h"
 #include "ImageUtils.h"
 #include "TetrisBackgroundPicker.h"
 #include "HAL/PlatformTime.h"
+#include "Styling/CoreStyle.h"
+#include "Fonts/SlateFontInfo.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
 
 ATetrisHUD::ATetrisHUD()
 {
@@ -85,16 +93,23 @@ void ATetrisHUD::HandleRebindKeys()
 void ATetrisHUD::DrawText(const FString& S, float X, float Y, float Scale, const FLinearColor& Color, bool bCenter)
 {
     if (!Canvas) return;
+    // Slate's default composite font is vector-rasterised at the requested size and
+    // includes CJK fallback, so Chinese text stays sharp instead of stretching a bitmap font.
+    // Layout is authored against a 1080p reference; scale the glyph size with the viewport.
+    const float UIScale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+    const int32 FontSize = FMath::Clamp(FMath::RoundToInt(17.f * Scale * UIScale), 9, 120);
+    const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", FontSize);
     if (bCenter)
     {
-        float W = S.Len() * 12.f * Scale;
-        float H = 16.f * Scale;
-        X -= W * 0.5f;
-        Y -= H * 0.5f;
+        FVector2D Size(S.Len() * 0.75f * FontSize, 1.3f * FontSize);
+        if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+            Size = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(S, Font);
+        X -= Size.X * 0.5f;
+        Y -= Size.Y * 0.5f;
     }
-    FFontRenderInfo RI;
-    RI.bEnableShadow = false;
-    Canvas->DrawText(GEngine->GetMediumFont(), S, X, Y, Scale, Scale, RI);
+    FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(S), Font, Color);
+    Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.55f), FVector2D(1.f, 1.f));
+    Canvas->DrawItem(Item);
 }
 
 void ATetrisHUD::RebuildButtons()
@@ -434,6 +449,8 @@ void ATetrisHUD::HandleMouseClick()
     {
         if (B.Rect.IsInside(FVector2D(MX, MY)))
         {
+            UE_LOG(LogTemp, Display, TEXT("TETRIS_UI_CLICK tag=%s x=%.0f y=%.0f"), *B.Tag, MX, MY);
+
             if (bInSettings)
             {
                 if (B.Tag == TEXT("skin")) { int32 S = (int32)GM->Skin; S = (S + 1) % (int32)ETetrisSkin::Count; GM->Skin = (ETetrisSkin)S; GM->SaveSettings(); }

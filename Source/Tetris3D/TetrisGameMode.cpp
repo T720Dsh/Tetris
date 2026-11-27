@@ -178,6 +178,12 @@ void ATetrisGameMode::BeginPlay()
         PC->bShowMouseCursor = true;
         PC->bEnableClickEvents = true;
         PC->bEnableMouseOverEvents = true;
+        // Canvas buttons need the cursor free: never lock or hide it, so menu clicks and
+        // right-drag camera rotation both reach the game while the cursor stays visible.
+        FInputModeGameAndUI InputMode;
+        InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        InputMode.SetHideCursorDuringCapture(false);
+        PC->SetInputMode(InputMode);
     }
 
     // Opt-in Development startup probe, never a seven-mode completion test.
