@@ -353,7 +353,11 @@ void ATetrisGameMode::StartGame(ETetrisMode M)
     LastReplaySnapshotPath.Reset();
     LastReplaySnapshotCommands = INDEX_NONE;
     State = ETetrisState::Playing;
-    if (BoardActor) BoardActor->RequestRender();
+    if (BoardActor)
+    {
+        BoardActor->ClearHeldInput();
+        BoardActor->RequestRender();
+    }
 }
 
 void ATetrisGameMode::UpdateResultRecords()
