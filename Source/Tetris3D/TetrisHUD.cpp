@@ -38,7 +38,18 @@ void ATetrisHUD::Tick(float DeltaSeconds)
         GM->RotateCamera(DeltaSeconds * 0.25f, 0.f);
     }
     HandleMouseClick();
-    HandleRebindKeys();
+    if (bInSettings) HandleRebindKeys();
+    else if (APlayerController* PC = GetOwningPlayerController())
+        PollMenuKeys([PC](FKey Key) { return PC->WasInputKeyJustPressed(Key); });
+}
+
+void ATetrisHUD::PollMenuKeys(TFunctionRef<bool(FKey)> WasPressed)
+{
+    if (!GM || bInSettings || GM->State != ETetrisState::Menu) return;
+    for (const FKey& Key : {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Enter, EKeys::SpaceBar})
+    {
+        if (WasPressed(Key)) { HandleKey(Key); return; }
+    }
 }
 
 bool ATetrisHUD::ProcessKeybindingsForInput()

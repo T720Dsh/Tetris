@@ -22,6 +22,8 @@ public:
     void HandleMouseClick();
     void HandleKey(FKey Key);
     void HandleRebindKeys();
+    void PollMenuKeys(TFunctionRef<bool(FKey)> WasPressed);
+    friend class FTetrisMenuKeyboard;
 
 protected:
     ATetrisGameMode* GM = nullptr;
