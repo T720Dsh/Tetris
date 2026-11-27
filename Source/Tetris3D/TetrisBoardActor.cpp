@@ -553,16 +553,19 @@ void ATetrisBoardActor::Tick(float DeltaSeconds)
         });
         if (bDownHeld)
         {
-            DownTimer += DeltaSeconds;
-            if (DownTimer >= 0.05f)
+            DownTimer += FMath::Max(0.f, DeltaSeconds);
+            int32 Steps = 0;
+            while (DownTimer >= 0.05f && Steps < 16)
             {
-                DownTimer = 0.f;
+                DownTimer -= 0.05f; ++Steps;
                 if (GM->ExecuteSimulationCommand({TetrisReplay::EAction::SoftDrop, 0.f}))
                 {
                     GM->PlaySfx(TEXT("soft"));
                     RequestRender();
                 }
+                else break;
             }
+            DownTimer = FMath::Clamp(DownTimer, 0.f, 0.05f);
         }
         // Gravity and simulation time are owned by GameMode -> FTetrisCore::Tick.
         // This actor handles player input and presentation only; never advance LastFall here.

@@ -67,6 +67,7 @@ public:
     bool bDownHeld = false;
     float DownTimer = 0.f;
     void ClearHeldInput();
+    friend class FTetrisSoftDropFrameRate;
     void RequestInputRebind() { bInputRebindPending = true; }
     bool bInputRebindPending = false;
 
