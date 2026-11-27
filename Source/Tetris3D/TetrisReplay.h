@@ -1,5 +1,6 @@
 #pragma once
 #include "TetrisCore.h"
+#include "TetrisModeRules.h"
 
 // Resolved simulation commands, not raw keys. No disk/UI integration yet.
 namespace TetrisReplay
@@ -16,7 +17,7 @@ namespace TetrisReplay
 
     inline bool Apply(FTetrisBoardState& S, const FCommand& C)
     {
-        if (S.bGameOver || S.bCleared) return true;
+        if (S.bGameOver || S.bCleared || TetrisModeRules::TimeLimitReached(S.Mode, S.Elapsed)) return true;
         switch (C.Action)
         {
         case EAction::Advance: FTetrisCore::Tick(S, C.Seconds); break;

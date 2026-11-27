@@ -438,6 +438,7 @@ bool FTetrisCore::DoHold(FTetrisBoardState& S)
 void FTetrisCore::Tick(FTetrisBoardState& S, float Delta)
 {
     if (S.bGameOver || S.bCleared || !FMath::IsFinite(Delta) || Delta < 0.f) return;
+    if (TetrisModeRules::TimeLimitReached(S.Mode, S.Elapsed)) { S.PendingTickTime = 0.0; return; }
     S.PendingTickTime += static_cast<double>(Delta);
     // Event-driven integration: a fall consumes only time up to that fall; only
     // the remainder after landing counts toward lock. At most 512 events per call.
@@ -451,11 +452,20 @@ void FTetrisCore::Tick(FTetrisBoardState& S, float Delta)
         const double UntilEvent = bGrounded
             ? FMath::Max(0.0, static_cast<double>(LockDelay) - S.LockTimer)
             : FMath::Max(0.0, static_cast<double>(Interval) - S.LastFall);
-        const double Step = FMath::Min(S.PendingTickTime, UntilEvent);
+        const double UntilDeadline = S.Mode == ETetrisMode::Blitz120
+            ? FMath::Max(0.0, 120.0 - static_cast<double>(S.Elapsed)) : S.PendingTickTime;
+        const double Step = FMath::Min(FMath::Min(S.PendingTickTime, UntilEvent), UntilDeadline);
         S.PendingTickTime -= Step;
         S.Elapsed += static_cast<float>(Step);
         if (bGrounded) S.LockTimer += static_cast<float>(Step);
         else S.LastFall += static_cast<float>(Step);
+        // Deadline wins ties against gravity/lock events: no scoring at or after expiry.
+        if (S.Mode == ETetrisMode::Blitz120 && Step >= UntilDeadline)
+        {
+            S.Elapsed = 120.f;
+            S.PendingTickTime = 0.0;
+            break;
+        }
         if (Step < UntilEvent) break;
         if (bGrounded)
         {
