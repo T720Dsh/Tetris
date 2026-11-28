@@ -34,3 +34,13 @@ HUD 原先用 GEngine->GetMediumFont() 的位图字体按倍数缩放，中文�
   需要你用真实鼠标在新包里确认。字体清晰度同样需要人眼确认（我无法查看截图）。
 
 新包：D:/tetris3d_repo/Review-20261127c/Windows/Tetris3D.exe（旧包保留未删除）。
+
+## 补充：鼠标点击已实测确认（2026-11-28）
+
+此前自动化点击未能确证；改为以"设置文件副作用"作为证据（游戏只在点击设置按钮时写 settings.ini）：
+- 运行前 `%LOCALAPPDATA%/Tetris3D/Saved/settings.ini` 不存在；代码默认 `bShowGhost = true`。
+- Shipping 包 Review-20261127c 中，用系统鼠标事件依次点击"设置"→"幽灵投影: 开/关"，
+  窗口确认为前台（foreground=True）。
+- 第一次运行后文件出现且 `ghost=0`；第二次相同点击后变为 `ghost=1`。
+即：真实鼠标点击能进入设置面板并切换选项，往返两次可逆。测试结束时设置已回到默认值 `ghost=1`。
+仍未验证：字体清晰度的目视效果。
